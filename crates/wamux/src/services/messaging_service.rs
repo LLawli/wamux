@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use tonic::{Request, Response, Status, Streaming};
 use wamux_types::{
-    ContactCard, InteractiveReply, Jid, MediaKind, MessageId, MessageTarget, NewPoll,
-    OutgoingMedia, OutgoingText, PollVoteCast, PollVotesToTally, PresenceState, StatusMedia,
-    StatusRevoke, StatusText, sticker_audio_of,
+    ChatMessageRange, ContactCard, InteractiveReply, Jid, MediaKind, MessageId, MessageTarget,
+    NewPoll, OutgoingMedia, OutgoingText, PollVoteCast, PollVotesToTally, PresenceState,
+    StatusMedia, StatusRevoke, StatusText, sticker_audio_of,
 };
 use whatsapp_rust::SendResult;
 
@@ -273,9 +273,10 @@ impl MessagingService for MessagingSvc {
         request: Request<pb::MarkReadRequest>,
     ) -> Result<Response<pb::Empty>, Status> {
         let req = request.into_inner();
+        let range = ChatMessageRange::from_proto(req.message_range)?;
         let client = client_of(&self.registry, req.account.as_ref()).await?;
         let chat = require_typed_jid(req.chat)?;
-        chat_actions::mark_chat_read(&client, &chat).await?;
+        chat_actions::mark_chat_read(&client, &chat, range.as_ref()).await?;
         Ok(Response::new(pb::Empty {}))
     }
 
@@ -284,9 +285,10 @@ impl MessagingService for MessagingSvc {
         request: Request<pb::MarkReadRequest>,
     ) -> Result<Response<pb::Empty>, Status> {
         let req = request.into_inner();
+        let range = ChatMessageRange::from_proto(req.message_range)?;
         let client = client_of(&self.registry, req.account.as_ref()).await?;
         let chat = require_typed_jid(req.chat)?;
-        chat_actions::mark_unread(&client, &chat).await?;
+        chat_actions::mark_unread(&client, &chat, range.as_ref()).await?;
         Ok(Response::new(pb::Empty {}))
     }
 
@@ -306,9 +308,10 @@ impl MessagingService for MessagingSvc {
         request: Request<pb::ArchiveChatRequest>,
     ) -> Result<Response<pb::Empty>, Status> {
         let req = request.into_inner();
+        let range = ChatMessageRange::from_proto(req.message_range)?;
         let client = client_of(&self.registry, req.account.as_ref()).await?;
         let chat = require_typed_jid(req.chat)?;
-        chat_actions::archive_chat(&client, chat, req.archived).await?;
+        chat_actions::archive_chat(&client, chat, req.archived, range.as_ref()).await?;
         Ok(Response::new(pb::Empty {}))
     }
 
@@ -339,9 +342,10 @@ impl MessagingService for MessagingSvc {
         request: Request<pb::DeleteChatRequest>,
     ) -> Result<Response<pb::Empty>, Status> {
         let req = request.into_inner();
+        let range = ChatMessageRange::from_proto(req.message_range)?;
         let client = client_of(&self.registry, req.account.as_ref()).await?;
         let chat = require_typed_jid(req.chat)?;
-        chat_actions::delete_chat(&client, chat, req.delete_media).await?;
+        chat_actions::delete_chat(&client, chat, req.delete_media, range.as_ref()).await?;
         Ok(Response::new(pb::Empty {}))
     }
 

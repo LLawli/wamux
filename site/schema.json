@@ -1255,6 +1255,15 @@
           "label": "singular",
           "kind": "bool",
           "comment": "true=archive, false=unarchive"
+        },
+        {
+          "name": "message_range",
+          "jsonName": "messageRange",
+          "number": 4,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.SyncMessageRange",
+          "comment": "Which messages the mutation covers, the same shape an AppStateUpdate\ncarries (times in ms), so a range read off an event can be handed back.\nUnset is relayed as no range. The phone ignores an archive or unarchive\nthat has none (measured live, #266); last_message_timestamp alone is\nenough. The core never fills one in: the chat's history lives at the edge.\nWhen set, last_message_timestamp is required, and each message needs its\nkey and timestamp."
         }
       ],
       "oneofs": []
@@ -3261,6 +3270,15 @@
           "number": 3,
           "label": "singular",
           "kind": "bool"
+        },
+        {
+          "name": "message_range",
+          "jsonName": "messageRange",
+          "number": 4,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.SyncMessageRange",
+          "comment": "Which messages the mutation covers, the same shape an AppStateUpdate\ncarries (times in ms), so a range read off an event can be handed back.\nUnset is relayed as no range. The phone ignores an archive or unarchive\nthat has none (measured live, #266); last_message_timestamp alone is\nenough. The core never fills one in: the chat's history lives at the edge.\nWhen set, last_message_timestamp is required, and each message needs its\nkey and timestamp."
         }
       ],
       "oneofs": []
@@ -7434,7 +7452,7 @@
       "name": "MarkReadRequest",
       "fullName": "wamux.v1.MarkReadRequest",
       "file": "messaging.proto",
-      "comment": "Used by MarkRead (the receipt), MarkChatRead and MarkUnread (the app-state\nmutations). The last two read only `account` and `chat` -- a chat's read\nstate is per chat, not per message.",
+      "comment": "Used by MarkRead (the receipt), MarkChatRead and MarkUnread (the app-state\nmutations). The last two read `account`, `chat` and `message_range`: a\nchat's read state is per chat, not per message.",
       "fields": [
         {
           "name": "account",
@@ -7468,6 +7486,15 @@
           "kind": "message",
           "typeName": "wamux.v1.Jid",
           "comment": "The message's author. Required for a group read: a receipt names whose\nmessages are being acknowledged. Absent in a DM, where the chat is the\nauthor."
+        },
+        {
+          "name": "message_range",
+          "jsonName": "messageRange",
+          "number": 5,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.SyncMessageRange",
+          "comment": "MarkChatRead and MarkUnread only; MarkRead ignores it.\nWhich messages the mutation covers, the same shape an AppStateUpdate\ncarries (times in ms), so a range read off an event can be handed back.\nUnset is relayed as no range. The phone ignores an archive or unarchive\nthat has none (measured live, #266); last_message_timestamp alone is\nenough. The core never fills one in: the chat's history lives at the edge.\nWhen set, last_message_timestamp is required, and each message needs its\nkey and timestamp."
         }
       ],
       "oneofs": []

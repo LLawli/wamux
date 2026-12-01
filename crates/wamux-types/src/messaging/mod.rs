@@ -9,6 +9,7 @@
 
 pub mod key;
 pub mod media;
+pub mod message_range;
 pub mod polls;
 pub mod rich;
 pub mod status;
@@ -16,6 +17,7 @@ pub mod text;
 
 pub use key::{MessageTarget, OutgoingContext, QuotedRef};
 pub use media::{DownloadableMedia, OutgoingMedia, StickerAudio, sticker_audio_of};
+pub use message_range::{ChatMessageRange, RangeMessage};
 pub use polls::{EncryptedVote, NewPoll, POLL_SECRET_LEN, PollVoteCast, PollVotesToTally};
 pub use rich::{ContactCard, InteractiveReply, ReplyChoice};
 pub use status::{StatusMedia, StatusRevoke, StatusText};
@@ -25,6 +27,8 @@ pub use text::{LinkPreview, OutgoingText};
 mod key_tests;
 #[cfg(test)]
 mod media_tests;
+#[cfg(test)]
+mod message_range_tests;
 #[cfg(test)]
 mod polls_tests;
 #[cfg(test)]

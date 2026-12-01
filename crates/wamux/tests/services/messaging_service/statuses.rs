@@ -79,6 +79,7 @@ async fn chat_scoped(f: &mut Fixture, chat: Option<pb::Jid>) -> Vec<(&'static st
         chat: c(),
         message_ids: vec!["3EB0A".into()],
         sender: None,
+        message_range: None,
     };
     let media = vec![pb::SendMediaChunk {
         part: Some(pb::send_media_chunk::Part::Header(pb::SendMediaHeader {
@@ -157,6 +158,7 @@ async fn chat_scoped(f: &mut Fixture, chat: Option<pb::Jid>) -> Vec<(&'static st
                     account: a.clone(),
                     chat: c(),
                     archived: true,
+                    message_range: None,
                 })
                 .await
                 .map(drop)),
@@ -191,6 +193,7 @@ async fn chat_scoped(f: &mut Fixture, chat: Option<pb::Jid>) -> Vec<(&'static st
                     account: a.clone(),
                     chat: c(),
                     delete_media: false,
+                    message_range: None,
                 })
                 .await
                 .map(drop)),

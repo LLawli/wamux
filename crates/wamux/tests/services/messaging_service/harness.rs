@@ -4,6 +4,7 @@
 use std::time::Duration;
 
 use tonic::transport::Channel;
+use wacore::appstate::Mutation;
 use wacore::store::Device;
 use wacore_binary::Node;
 use wamux::config::Config;
@@ -14,6 +15,7 @@ use wamux::proto::v1::messaging_service_client::MessagingServiceClient;
 use wamux::stress::app_state_fixture::{OpenedPatch, open_app_state_patch};
 use wamux::stress::{MockCdn, MockIdentity, MockPeer, MockWaServer};
 use whatsapp_rust::Jid;
+use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::common::mock_wire::{account_ref, attr, media_conn, operation};
 use crate::common::{self, LoggedIn};
@@ -230,6 +232,28 @@ pub async fn sent_patch(mock: &MockWaServer, after: usize) -> OpenedPatch {
 }
 
 /// How many app-state patches the client has sent so far.
+/// The one mutation of the patch sent after the first `after`, in `collection`.
+/// `after` is counted before the RPC, so the patch it waits for is the RPC's.
+pub async fn mutation_after(f: &Fixture, collection: &str, after: usize) -> Mutation {
+    let patch = sent_patch(&f.mock, after).await;
+    assert_eq!(patch.collection, collection);
+    assert_eq!(patch.mutations.len(), 1, "{:?}", patch.mutations);
+    let mutation = patch.mutations.into_iter().next().expect("one mutation");
+    assert_eq!(mutation.operation, wa::syncd_mutation::SyncdOperation::SET);
+    mutation
+}
+
+pub fn value(mutation: &Mutation) -> &wa::SyncActionValue {
+    mutation
+        .action_value
+        .as_ref()
+        .expect("a SET carries a value")
+}
+
+pub fn index(parts: &[&str]) -> Vec<String> {
+    parts.iter().map(|p| p.to_string()).collect()
+}
+
 pub fn patches_sent(mock: &MockWaServer) -> usize {
     patch_iqs(mock).len()
 }

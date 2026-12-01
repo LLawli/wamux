@@ -39,6 +39,7 @@ pub async fn run_sends(
             chat: Some(jid_of(&ctx.dest)),
             message_ids: vec![],
             sender: None,
+            message_range: None,
         })
         .await;
     report.accepted_rpc("Messaging.MarkRead", read);

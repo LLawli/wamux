@@ -133,6 +133,7 @@ async fn main() -> anyhow::Result<ExitCode> {
             chat: inbound.chat.clone(),
             message_ids: vec![message_id],
             sender,
+            message_range: None,
         })
         .await;
     report.accepted_rpc("Messaging.MarkRead (receipt)", read);
