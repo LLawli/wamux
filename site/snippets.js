@@ -23,17 +23,6 @@ const WamuxSnippets = (() => {
     "wamux.v1.Jid": () => ({ value: "" }),
   };
 
-  const RECIPIENT = "<number>@s.whatsapp.net";
-  const ACCOUNT = { externalRef: DEFAULT_ACCOUNT };
-  // The first steps, in order: create an account, pair it, send, listen.
-  const PRESETS = [
-    { label: "Create account", service: "AccountService", method: "CreateAccount", request: ACCOUNT },
-    { label: "Pair with QR", service: "AccountService", method: "PairWithQr", request: { account: ACCOUNT } },
-    { label: "Send text", service: "MessagingService", method: "SendText",
-      request: { account: ACCOUNT, to: { value: RECIPIENT }, text: "Hello from wamux" } },
-    { label: "Events", service: "EventService", method: "SubscribeEvents", request: { account: ACCOUNT } },
-  ];
-
   // ---- schema index ------------------------------------------------------
 
   function indexSchema(schema) {
@@ -190,8 +179,26 @@ const WamuxSnippets = (() => {
     return null;
   }
 
-  function callOf(index, service, method, request, socket) {
+  /** A path gRPC cannot dial as written: `$HOME/...`, `~/...` or relative. Generators resolve it at run time. */
+  function isDynamicSocket(socket) {
+    return !socket.startsWith("/");
+  }
+
+  /** `SOCK=...` for a shell, double-quoted when it holds `$` or spaces so `$HOME` still expands. */
+  function shellSocketLine(socket) {
+    const quoted = /[$\s"'\\`]/.test(socket) ? `"${socket.replace(/(["\\`])/g, "\\$1")}"` : socket;
+    return `SOCK=${quoted}`;
+  }
+
+  /** The file a client-streamed media call reads: `call.mediaFile`, else photo.jpg. */
+  function mediaFileOf(call) {
+    return call.mediaFile || MEDIA_FILE;
+  }
+
+  function callOf(index, service, method, request, socketPath) {
     checkMessage(index, method.inputType, request, method.inputType.split(".").pop());
+    // "~" is a shell feature: write it as $HOME, which every generator resolves.
+    const socket = socketPath.replace(/^~(?=\/)/, "$HOME");
     const input = messageOf(index, method.inputType);
     const shape = method.clientStreaming ? "client" : method.serverStreaming ? "server" : "unary";
     const parts = method.clientStreaming ? streamPartsOf(index, method.inputType) : null;
@@ -231,7 +238,7 @@ const WamuxSnippets = (() => {
   }
 
   const api = {
-    PRESETS, inSkeleton, CHUNK_SIZE, BASE64_LINE, MEDIA_FILE, PROTO_DIR, GO_PACKAGE, DEFAULT_ACCOUNT, INT64_KINDS,
+    inSkeleton, isDynamicSocket, shellSocketLine, mediaFileOf, CHUNK_SIZE, BASE64_LINE, MEDIA_FILE, PROTO_DIR, GO_PACKAGE, DEFAULT_ACCOUNT, INT64_KINDS,
     indexSchema, messageOf, localPath, skeletonOf, defaultOf, checkMessage, enumValueOf, bytesOf,
     numberText, streamPartsOf, callOf, pretty, snake, upperCamel, goCamel, shellQuote, moduleOf, generate,
   };

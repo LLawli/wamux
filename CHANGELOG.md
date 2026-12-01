@@ -12,6 +12,21 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ## [Unreleased]
 
+### Added
+
+- **A Get started tab on the client page** (#289,
+  <https://llawli.github.io/wamux/>): install, client stubs, an account,
+  pairing (QR, or a code, which leads on Termux), a text, an image and a voice
+  note, and a program that replies to incoming texts and waits for DELIVERED,
+  for Linux, macOS, Docker and Termux in grpcurl, Python, Go, Rust and
+  JavaScript. Every request in it is checked against the protos in CI.
+
+### Changed
+
+- **The request builder is a form** (#289): each field of the request is an
+  input (text, number, switch, list, nested group), and the JSON is shown, not
+  typed. The preset row is gone; its flow is the Get started tab.
+
 ## [0.2.5] - 2026-12-01
 
 ### Added

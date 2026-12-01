@@ -210,6 +210,7 @@ if ! cmp -s "$schema_now" site/schema.json; then
 fi
 rm -f "$schema_now"
 node scripts/check-snippet-page.js
+node --test site/tests/form.test.js site/tests/guide.test.js
 
 # #67: a sleep in a test is a synchronization bug unless it says why it is not
 # one. Pure text check over the sources, so both modes run it.
