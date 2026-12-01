@@ -88,7 +88,6 @@ metrics-exporter-prometheus = { version = "0.18", default-features = false }
 http-body = "1"
 uuid.workspace = true
 serde = { version = "1", features = ["derive"] }
-toml = "1.2"
 figment = { version = "0.10", features = ["toml", "env"] }
 dashmap = "6"
 bytes.workspace = true
