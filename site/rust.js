@@ -162,8 +162,10 @@
       return [`let reply = ${rpc}(request).await?.into_inner();`, 'println!("{reply:#?}");'];
     }
     if (call.shape === "server") {
-      return [`let mut stream = ${rpc}(request).await?.into_inner();`,
-        "while let Some(reply) = stream.message().await? {", '    println!("{reply:#?}");', "}"];
+      const hook = call.hook || {};
+      const each = hook.each && hook.each.length ? hook.each : ['println!("{reply:#?}");'];
+      return [`let mut stream = ${rpc}(request).await?.into_inner();`, ...(hook.setup || []),
+        "while let Some(reply) = stream.message().await? {", ...each.map((l) => (l ? `${STEP}${l}` : l)), "}"];
     }
     return [...rustFrames(call), `let reply = ${rpc}(tokio_stream::iter(frames)).await?.into_inner();`,
       'println!("{reply:#?}");'];
@@ -181,23 +183,32 @@
       `${STEP}${ident(oneof)}: Some(${variant}(chunk.to_vec())),`, ...rest, "}));"];
   }
 
+  // The connector runs per connection, so it owns a copy of the resolved path.
+  function rustDial(dynamic) {
+    const path = dynamic ? ["// $HOME is not expanded by the OS; a relative path is read from the working directory.",
+      'let socket = SOCKET.replace("$HOME", &std::env::var("HOME")?);'] : ["let socket = SOCKET;"];
+    return [...path, "// tonic wants a URI; the connector ignores it and dials the socket.",
+      'let channel = Endpoint::try_from("http://[::1]:50051")?',
+      "    .connect_with_connector(service_fn(move |_: Uri| {", "        let socket = socket.clone();",
+      "        async move { Ok::<_, std::io::Error>(TokioIo::new(UnixStream::connect(socket).await?)) }", "    }))",
+      "    .await?;"];
+  }
+
   function rust(call) {
     const client = `${typeIdent(call.service.name)}Client`;
-    const consts = [`const SOCKET: &str = ${rustString(call.socket)};`];
+    const hook = { imports: [], consts: [], helpers: [], ...call.hook };
+    const dynamic = S.isDynamicSocket(call.socket);
+    const consts = [`const SOCKET: &str = ${rustString(call.socket)};`, ...hook.consts];
     if (call.shape === "client" && call.parts) {
-      consts.push(`const MEDIA_FILE: &str = "${S.MEDIA_FILE}";`, `const CHUNK_SIZE: usize = ${S.CHUNK_SIZE};`);
+      consts.push(`const MEDIA_FILE: &str = "${S.mediaFileOf(call)}";`, `const CHUNK_SIZE: usize = ${S.CHUNK_SIZE};`);
     }
     const request = messageLiteral(call.index, call.method.inputType, call.request, STEP, "request");
-    const body = ["// tonic wants a URI; the connector ignores it and dials the socket.",
-      'let channel = Endpoint::try_from("http://[::1]:50051")?',
-      "    .connect_with_connector(service_fn(|_: Uri| async {",
-      "        Ok::<_, std::io::Error>(TokioIo::new(UnixStream::connect(SOCKET).await?))", "    }))",
-      "    .await?;", `let mut client = ${client}::new(channel);`, "", `let request = ${request.trimStart()};`,
-      ...rustCall(call), "Ok(())"];
+    const body = [...rustDial(dynamic), `let mut client = ${client}::new(channel${call.hook ? ".clone()" : ""});`, "",
+      `let request = ${request.trimStart()};`, ...rustCall(call), "Ok(())"];
     const lines = ["use hyper_util::rt::TokioIo;", "use tokio::net::UnixStream;",
-      "use tonic::transport::{Endpoint, Uri};", "use tower::service_fn;", "", "pub mod pb {",
+      "use tonic::transport::{Endpoint, Uri};", "use tower::service_fn;", ...hook.imports, "", "pub mod pb {",
       '    tonic::include_proto!("wamux.v1");', "}", "",
-      `use pb::${ident(call.service.name)}_client::${client};`, "", ...consts, "", "#[tokio::main]",
+      `use pb::${ident(call.service.name)}_client::${client};`, "", ...consts, ...hook.helpers, "", "#[tokio::main]",
       "async fn main() -> Result<(), Box<dyn std::error::Error>> {",
       ...body.map((l) => (l ? `${STEP}${l}` : "")), "}"];
     return `${lines.join("\n")}\n`;
