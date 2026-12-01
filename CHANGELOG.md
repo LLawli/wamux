@@ -86,6 +86,10 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 - **`url` 2.5.9** (RUSTSEC-2026-0592): `Url::origin()` could overflow the stack
   on nested `blob:` prefixes. Lockfile only.
+- **The bundled SQLite is 3.54.1** (RUSTSEC-2026-0459, #260): `libsqlite3-sys`
+  0.40, which `sqlx` 0.9.1 accepts, so the advisory is no longer ignored. It
+  lands with the dependency group of #283 (tonic 0.14.9, tokio 1.54, turso
+  0.8.4, among others).
 
 ## [0.2.4] - 2026-11-10
 
