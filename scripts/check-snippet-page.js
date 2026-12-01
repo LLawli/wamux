@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // #280: the snippet page (site/) renders every RPC of site/schema.json in
-// every language. A contract change the generators cannot render (a new
+// every language, and the Get started guide renders on every platform. A contract change the generators cannot render (a new
 // client-stream shape, a type they do not know) must fail here, not on the
 // published page. Pure node, no packages.
 //
@@ -14,6 +14,7 @@ const SITE = path.join(__dirname, "..", "site");
 const S = require(path.join(SITE, "snippets.js"));
 require(path.join(SITE, "languages.js"));
 require(path.join(SITE, "rust.js"));
+const G = require(path.join(SITE, "guide.js"));
 
 const LANGS = ["grpcurl", "python", "go", "rust", "js"];
 // An absolute floor, not a count derived from the schema: an empty or
@@ -21,9 +22,10 @@ const LANGS = ["grpcurl", "python", "go", "rust", "js"];
 const MIN_RPCS = 80;
 const SOCKET = "/run/wamux.sock";
 
-// The Send text preset as grpcurl, pinned byte for byte: the first send a
-// newcomer copies.
-const SEND_TEXT_GRPCURL = `grpcurl -unix -plaintext -d '{
+// The guide's send-text block for Linux as grpcurl, pinned byte for byte: the
+// first send a newcomer copies.
+const SEND_TEXT_GRPCURL = `SOCK="$HOME/.local/state/wamux/wamux.sock"
+grpcurl -unix -plaintext -d '{
   "account": {
     "externalRef": "my-account"
   },
@@ -32,8 +34,7 @@ const SEND_TEXT_GRPCURL = `grpcurl -unix -plaintext -d '{
   },
   "text": "Hello from wamux"
 }' \\
-  /run/wamux.sock wamux.v1.MessagingService/SendText
-`;
+  "$SOCK" wamux.v1.MessagingService/SendText`;
 
 function methodOf(index, serviceName, methodName) {
   const service = index.services.find((s) => s.name === serviceName);
@@ -66,22 +67,36 @@ function checkEveryRpc(index) {
   return rpcs;
 }
 
-function checkPresets(index) {
-  for (const preset of S.PRESETS) {
-    const { service, method } = methodOf(index, preset.service, preset.method);
-    renderAll(index, service, method, preset.request);
+// Every platform and language renders the six steps of the guide, each with
+// code, and every request it embeds is valid against the schema.
+function checkGuide(index) {
+  let blocks = 0;
+  for (const platform of G.PLATFORMS) {
+    for (const lang of LANGS) {
+      const steps = G.guideOf(index, platform.id, lang);
+      assert.deepEqual(steps.map((s) => s.id), G.STEPS, `guide ${platform.id}/${lang}`);
+      for (const step of steps) {
+        assert.ok(step.blocks.length > 0, `guide ${platform.id}/${lang}/${step.id}: no code`);
+        blocks += step.blocks.length;
+      }
+      for (const r of G.requestsOf(index, platform.id, lang)) {
+        const { service, method } = methodOf(index, r.service, r.method);
+        S.callOf(index, service, method, r.request, SOCKET);
+      }
+    }
   }
-  const { service, method } = methodOf(index, "MessagingService", "SendText");
-  const sendText = S.PRESETS.find((p) => p.method === "SendText");
-  const call = S.callOf(index, service, method, sendText.request, SOCKET);
-  assert.equal(S.generate("grpcurl", call), SEND_TEXT_GRPCURL);
+  assert.ok(blocks >= G.PLATFORMS.length * LANGS.length * G.STEPS.length, `only ${blocks} guide blocks`);
+  const linux = G.guideOf(index, "linux", "grpcurl");
+  const sendText = linux.find((s) => s.id === "send").blocks.find((b) => b.caption === "A text");
+  assert.equal(sendText.code, SEND_TEXT_GRPCURL);
+  return blocks;
 }
 
 function main() {
   const index = S.indexSchema(require(path.join(SITE, "schema.json")));
   const rpcs = checkEveryRpc(index);
-  checkPresets(index);
-  console.log(`snippet page renders ${rpcs} RPCs in ${LANGS.length} languages, ${S.PRESETS.length} presets`);
+  const blocks = checkGuide(index);
+  console.log(`snippet page renders ${rpcs} RPCs in ${LANGS.length} languages, and ${blocks} guide blocks`);
 }
 
 try {
