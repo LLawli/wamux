@@ -10,6 +10,7 @@ pub mod call_event;
 pub mod call_log_update;
 pub mod calls;
 pub mod chat_actions;
+pub(crate) mod chat_message_range;
 pub mod connection_notice;
 pub mod contact_notice;
 pub mod contact_update;

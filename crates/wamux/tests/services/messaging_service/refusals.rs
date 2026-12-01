@@ -195,6 +195,7 @@ async fn mark_read_rejects_a_malformed_sender() {
         chat: jid(crate::messaging_service::harness::GROUP),
         message_ids: vec!["3EB0A".into()],
         sender: jid("not a jid"),
+        message_range: None,
     };
     let result = f.messages.mark_read(request).await.map(drop);
     assert_refused(&mut f, before, vec![("a malformed sender", result)]).await;

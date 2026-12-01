@@ -191,8 +191,8 @@ enum PresenceState {
 }
 
 // Used by MarkRead (the receipt), MarkChatRead and MarkUnread (the app-state
-// mutations). The last two read only `account` and `chat` -- a chat's read
-// state is per chat, not per message.
+// mutations). The last two read `account`, `chat` and `message_range`: a
+// chat's read state is per chat, not per message.
 message MarkReadRequest {
   AccountRef account = 1;
   Jid chat = 2;
@@ -204,6 +204,15 @@ message MarkReadRequest {
   // messages are being acknowledged. Absent in a DM, where the chat is the
   // author.
   Jid sender = 4;
+  // MarkChatRead and MarkUnread only; MarkRead ignores it.
+  // Which messages the mutation covers, the same shape an AppStateUpdate
+  // carries (times in ms), so a range read off an event can be handed back.
+  // Unset is relayed as no range. The phone ignores an archive or unarchive
+  // that has none (measured live, #266); last_message_timestamp alone is
+  // enough. The core never fills one in: the chat's history lives at the edge.
+  // When set, last_message_timestamp is required, and each message needs its
+  // key and timestamp.
+  SyncMessageRange message_range = 5;
 }
 
 // --- Chat actions (mutations synced across the account's linked devices) ---
@@ -220,6 +229,14 @@ message ArchiveChatRequest {
   AccountRef account = 1;
   Jid chat = 2;
   bool archived = 3; // true=archive, false=unarchive
+  // Which messages the mutation covers, the same shape an AppStateUpdate
+  // carries (times in ms), so a range read off an event can be handed back.
+  // Unset is relayed as no range. The phone ignores an archive or unarchive
+  // that has none (measured live, #266); last_message_timestamp alone is
+  // enough. The core never fills one in: the chat's history lives at the edge.
+  // When set, last_message_timestamp is required, and each message needs its
+  // key and timestamp.
+  SyncMessageRange message_range = 4;
 }
 
 message PinChatRequest {
@@ -242,6 +259,14 @@ message DeleteChatRequest {
   AccountRef account = 1;
   Jid chat = 2;
   bool delete_media = 3;
+  // Which messages the mutation covers, the same shape an AppStateUpdate
+  // carries (times in ms), so a range read off an event can be handed back.
+  // Unset is relayed as no range. The phone ignores an archive or unarchive
+  // that has none (measured live, #266); last_message_timestamp alone is
+  // enough. The core never fills one in: the chat's history lives at the edge.
+  // When set, last_message_timestamp is required, and each message needs its
+  // key and timestamp.
+  SyncMessageRange message_range = 4;
 }
 
 // --- Rich content sends ---

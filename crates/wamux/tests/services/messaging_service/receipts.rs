@@ -16,6 +16,7 @@ fn mark_read(f: &Fixture, chat: &str, sender: &str, ids: &[&str]) -> pb::MarkRea
         chat: jid(chat),
         message_ids: ids.iter().map(|id| id.to_string()).collect(),
         sender: jid(sender),
+        message_range: None,
     }
 }
 

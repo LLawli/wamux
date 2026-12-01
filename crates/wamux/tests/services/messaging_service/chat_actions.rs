@@ -3,36 +3,12 @@
 //! the store was seeded with and asserts the mutation, not a receipt.
 
 use tonic::Code;
-use wacore::appstate::Mutation;
 use wamux::proto::v1 as pb;
-use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::messaging_service::harness::{
-    Fixture, GROUP, assert_only_the_probe_was_sent, fixture, jid, key, patches_sent, sent_patch,
-    wire_count,
+    Fixture, GROUP, assert_only_the_probe_was_sent, fixture, index, jid, key, mutation_after,
+    patches_sent, value, wire_count,
 };
-
-/// The one mutation of the patch sent after the first `after`, in `collection`.
-/// `after` is counted before the RPC, so the patch it waits for is the RPC's.
-async fn mutation_after(f: &Fixture, collection: &str, after: usize) -> Mutation {
-    let patch = sent_patch(&f.mock, after).await;
-    assert_eq!(patch.collection, collection);
-    assert_eq!(patch.mutations.len(), 1, "{:?}", patch.mutations);
-    let mutation = patch.mutations.into_iter().next().expect("one mutation");
-    assert_eq!(mutation.operation, wa::syncd_mutation::SyncdOperation::SET);
-    mutation
-}
-
-fn value(mutation: &Mutation) -> &wa::SyncActionValue {
-    mutation
-        .action_value
-        .as_ref()
-        .expect("a SET carries a value")
-}
-
-fn index(parts: &[&str]) -> Vec<String> {
-    parts.iter().map(|p| p.to_string()).collect()
-}
 
 fn mark(f: &Fixture) -> pb::MarkReadRequest {
     pb::MarkReadRequest {
@@ -96,6 +72,7 @@ async fn archive_chat_sends_archive_and_unarchive() {
             account: f.a(),
             chat: jid(&chat),
             archived,
+            message_range: None,
         };
         let sent = patches_sent(&f.mock);
         f.messages.archive_chat(request).await.expect("archive");
@@ -205,6 +182,7 @@ async fn delete_chat_sends_its_mutation() {
         account: f.a(),
         chat: jid(&chat),
         delete_media: true,
+        message_range: None,
     };
     let sent = patches_sent(&f.mock);
     f.messages.delete_chat(request).await.expect("delete chat");

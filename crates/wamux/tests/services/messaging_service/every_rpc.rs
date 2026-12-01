@@ -105,6 +105,7 @@ async fn reads_and_marks(
         chat: jid(peer()),
         message_ids: vec!["3EB0TARGET".into()],
         sender: None,
+        message_range: None,
     };
     vec![
         (
@@ -158,6 +159,7 @@ async fn chat_actions(
                 account: a(),
                 chat: chat(),
                 archived: true,
+                message_range: None,
             })
             .await
             .map(drop),
@@ -189,6 +191,7 @@ async fn chat_actions(
                 account: a(),
                 chat: chat(),
                 delete_media: false,
+                message_range: None,
             })
             .await
             .map(drop),

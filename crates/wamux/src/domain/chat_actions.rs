@@ -3,9 +3,10 @@
 //! across the account's linked devices. No policy lives here (the core never
 //! invents a mute duration or decides what "archived" means).
 
-use wamux_types::{Jid, MessageTarget};
+use wamux_types::{ChatMessageRange, Jid, MessageTarget};
 use whatsapp_rust::Client;
 
+use crate::domain::chat_message_range::lib_message_range;
 use crate::domain::messaging::message_ref_of;
 use crate::error::{WamuxError, client_err};
 
@@ -27,14 +28,21 @@ pub async fn star_message(
     result.map_err(client_err)
 }
 
-/// Archive or unarchive a chat. The optional message-range arg is `None`: which
-/// messages a sync covers is edge bookkeeping, not the core's concern.
-pub async fn archive_chat(client: &Client, chat: Jid, archived: bool) -> Result<(), WamuxError> {
+/// Archive or unarchive a chat. The range is the edge's, relayed as given:
+/// the phone ignores an archive whose mutation carries none (measured live,
+/// #266), and the core keeps no history to build one.
+pub async fn archive_chat(
+    client: &Client,
+    chat: Jid,
+    archived: bool,
+    range: Option<&ChatMessageRange>,
+) -> Result<(), WamuxError> {
+    let lib_range = range.map(lib_message_range).transpose()?;
     let actions = client.chat_actions();
     let result = if archived {
-        actions.archive_chat(chat.as_lib(), None).await
+        actions.archive_chat(chat.as_lib(), lib_range).await
     } else {
-        actions.unarchive_chat(chat.as_lib(), None).await
+        actions.unarchive_chat(chat.as_lib(), lib_range).await
     };
     result.map_err(client_err)
 }
@@ -75,33 +83,49 @@ pub async fn mute_chat(
 ///
 /// The official app does both, and an edge that wants both composes them. The
 /// core does not compose them for it, because bundling would leave no way to
-/// ask for one alone.
-pub async fn mark_chat_read(client: &Client, chat: &Jid) -> Result<(), WamuxError> {
+/// ask for one alone. The range is the edge's, relayed as given (#266).
+pub async fn mark_chat_read(
+    client: &Client,
+    chat: &Jid,
+    range: Option<&ChatMessageRange>,
+) -> Result<(), WamuxError> {
+    let lib_range = range.map(lib_message_range).transpose()?;
     client
         .chat_actions()
-        .mark_chat_as_read(chat.as_lib(), true, None)
+        .mark_chat_as_read(chat.as_lib(), true, lib_range)
         .await
         .map_err(client_err)
 }
 
 /// Mark a chat unread. The symmetric twin of `mark_chat_read`, kept apart
 /// because flipping MarkChatRead's proto3-default `read` bool would silently
-/// change the existing RPC's meaning.
-pub async fn mark_unread(client: &Client, chat: &Jid) -> Result<(), WamuxError> {
+/// change the existing RPC's meaning. The range is the edge's, relayed as given.
+pub async fn mark_unread(
+    client: &Client,
+    chat: &Jid,
+    range: Option<&ChatMessageRange>,
+) -> Result<(), WamuxError> {
+    let lib_range = range.map(lib_message_range).transpose()?;
     client
         .chat_actions()
-        .mark_chat_as_read(chat.as_lib(), false, None)
+        .mark_chat_as_read(chat.as_lib(), false, lib_range)
         .await
         .map_err(client_err)
 }
 
 /// Delete a whole chat locally. Distinct from `messaging::delete_message`
-/// (revoke one message for everyone). `delete_media` relays verbatim; the
-/// message-range arg is `None` (edge bookkeeping).
-pub async fn delete_chat(client: &Client, chat: Jid, delete_media: bool) -> Result<(), WamuxError> {
+/// (revoke one message for everyone). `delete_media` and the edge's range
+/// relay verbatim (#266).
+pub async fn delete_chat(
+    client: &Client,
+    chat: Jid,
+    delete_media: bool,
+    range: Option<&ChatMessageRange>,
+) -> Result<(), WamuxError> {
+    let lib_range = range.map(lib_message_range).transpose()?;
     client
         .chat_actions()
-        .delete_chat(chat.as_lib(), delete_media, None)
+        .delete_chat(chat.as_lib(), delete_media, lib_range)
         .await
         .map_err(client_err)
 }

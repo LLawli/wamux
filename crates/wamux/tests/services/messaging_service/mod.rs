@@ -15,6 +15,7 @@ mod admin_revoke;
 mod captured;
 mod channel_polls;
 mod chat_actions;
+mod chat_actions_range;
 mod error_messages;
 mod every_rpc;
 mod harness;
