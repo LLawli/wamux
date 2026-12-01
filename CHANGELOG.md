@@ -14,6 +14,11 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ### Added
 
+- **`message_range` on `ArchiveChat`, `MarkChatRead`, `MarkUnread` and
+  `DeleteChat`** (#266): the range of messages the chat action covers, the same
+  `SyncMessageRange` an `AppStateUpdate` carries (ms), so a range read off an
+  event can be handed back. The core relays it and never fills one in; when it
+  is set, `last_message_timestamp` is required. Additive: no client breaks.
 - **A client snippet page** (#280), published at <https://llawli.github.io/wamux/>
   and generated from the `.proto` files: pick any RPC, edit the request, and
   get grpcurl, Python, Go, Rust or JavaScript code for it, with presets for
@@ -81,6 +86,11 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   (#281, upstream #1922).
 - **`CreateAccount` with a taken `external_ref` answers `ALREADY_EXISTS`** (#269)
   on every engine; it answered `INTERNAL`.
+- **`ArchiveChat` reaches the phone** (#266) when the request carries the new
+  `message_range` (below): WhatsApp's phone ignores an archive or unarchive
+  whose mutation has no range, while the RPC still answered `ok`. Measured live:
+  `last_message_timestamp` alone is enough. A request without a range is
+  relayed as before, so an edge that never sets it sees no change.
 
 ### Security
 
