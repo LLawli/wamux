@@ -111,15 +111,28 @@ class BuildDeb(unittest.TestCase):
     def test_termux_deb_is_named_for_aarch64(self):
         self.assertEqual(self.built("termux").path.name, f"wamux_{VERSION}_aarch64.deb")
 
+    def test_termux_arm_deb_is_named_for_arm(self):
+        # `arm` is Termux's name for armeabi-v7a, what `dpkg --print-architecture`
+        # prints there and what apt matches the package against (#293).
+        self.assertEqual(self.built("termux-arm").path.name, f"wamux_{VERSION}_arm.deb")
+
+    def test_termux_arm_is_the_termux_package_for_another_arch(self):
+        arm, aarch64 = self.built("termux-arm"), self.built("termux")
+        self.assertEqual(set(arm.entries()), set(aarch64.entries()))
+        self.assertEqual(arm.control().get("Recommends"), "termux-services")
+        service = f"{TERMUX}/var/service/wamux"
+        for path in (f"{service}/run", f"{service}/log/run", f"{TERMUX}/share/doc/wamux/TERMUX.md"):
+            self.assertEqual(arm.read(path), aarch64.read(path), path)
+
     def test_ar_members_are_in_dpkg_order(self):
-        for flavor in ("debian", "termux"):
+        for flavor in ("debian", "termux", "termux-arm"):
             deb = self.built(flavor)
             names = [name for name, _ in deb.members]
             self.assertEqual(names, ["debian-binary", "control.tar.xz", "data.tar.xz"], flavor)
             self.assertEqual(dict(deb.members)["debian-binary"], b"2.0\n", flavor)
 
     def test_control_fields(self):
-        for flavor, arch in (("debian", "amd64"), ("termux", "aarch64")):
+        for flavor, arch in (("debian", "amd64"), ("termux", "aarch64"), ("termux-arm", "arm")):
             fields = self.built(flavor).control()
             self.assertEqual(fields["Package"], "wamux", flavor)
             self.assertEqual(fields["Version"], VERSION, flavor)
@@ -200,20 +213,24 @@ class BuildDeb(unittest.TestCase):
         self.assertTrue(log.issym() or log.mode & 0o111, "log/run is runnable")
 
     def test_binary_is_the_input_bytes_and_executable(self):
-        for flavor, path in (("debian", "usr/bin/wamux"), ("termux", f"{TERMUX}/bin/wamux")):
+        for flavor, path in (
+            ("debian", "usr/bin/wamux"),
+            ("termux", f"{TERMUX}/bin/wamux"),
+            ("termux-arm", f"{TERMUX}/bin/wamux"),
+        ):
             deb = self.built(flavor)
             self.assertEqual(deb.read(path), BINARY, flavor)
             self.assertEqual(deb.entries()[path].mode & 0o777, 0o755, flavor)
 
     def test_every_entry_is_owned_by_root(self):
-        for flavor in ("debian", "termux"):
+        for flavor in ("debian", "termux", "termux-arm"):
             deb = self.built(flavor)
             for tar in (deb.control_tar, deb.data_tar):
                 for member in tar.getmembers():
                     self.assertEqual((member.uid, member.gid), (0, 0), f"{flavor} {member.name}")
 
     def test_md5sums_cover_every_regular_file(self):
-        for flavor in ("debian", "termux"):
+        for flavor in ("debian", "termux", "termux-arm"):
             deb = self.built(flavor)
             listed = {}
             for line in deb.control_file("md5sums").splitlines():
@@ -225,7 +242,7 @@ class BuildDeb(unittest.TestCase):
                 self.assertEqual(listed[path], hashlib.md5(deb.read(path)).hexdigest(), path)
 
     def test_build_is_reproducible(self):
-        for flavor in ("debian", "termux"):
+        for flavor in ("debian", "termux", "termux-arm"):
             first = self.built(flavor).path.read_bytes()
             second = self.built(flavor).path.read_bytes()
             self.assertEqual(first, second, f"{flavor}: same input, same bytes")

@@ -7,22 +7,24 @@
 # package that does not run is caught before anyone downloads it.
 #
 # The install touches the system (apt-get, /usr/bin), so run it on a disposable
-# machine (CI). The termux flavor is only inspected: its binary is aarch64 and
-# its paths are Termux's, so it cannot be installed on a runner.
+# machine (CI). The termux flavors are only inspected: their binaries are
+# aarch64 or 32-bit ARM and their paths are Termux's, so they cannot be
+# installed on a runner.
 #
-# Usage: scripts/check-deb.sh <deb> <debian|termux> <binary>
+# Usage: scripts/check-deb.sh <deb> <debian|termux|termux-arm> <binary>
 set -euo pipefail
 
-DEB="${1:?usage: check-deb.sh <deb> <debian|termux> <binary>}"
-FLAVOR="${2:?usage: check-deb.sh <deb> <debian|termux> <binary>}"
-BINARY="${3:?usage: check-deb.sh <deb> <debian|termux> <binary>}"
+DEB="${1:?usage: check-deb.sh <deb> <debian|termux|termux-arm> <binary>}"
+FLAVOR="${2:?usage: check-deb.sh <deb> <debian|termux|termux-arm> <binary>}"
+BINARY="${3:?usage: check-deb.sh <deb> <debian|termux|termux-arm> <binary>}"
 
 fail() { echo "ERROR: $*" >&2; exit 1; }
 
 case "$FLAVOR" in
   debian) ARCH=amd64; PREFIX=usr ;;
   termux) ARCH=aarch64; PREFIX=data/data/com.termux/files/usr ;;
-  *) fail "unknown flavor '$FLAVOR' (debian or termux)" ;;
+  termux-arm) ARCH=arm; PREFIX=data/data/com.termux/files/usr ;;
+  *) fail "unknown flavor '$FLAVOR' (debian, termux or termux-arm)" ;;
 esac
 
 WORKDIR=$(mktemp -d)

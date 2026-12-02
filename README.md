@@ -169,12 +169,14 @@ and starts nothing; see the
 
 ### Android (Termux)
 
-Each release carries `wamux_<version>_aarch64.deb` and
-`wamux-<version>-aarch64-linux-android.tar.gz` for a phone running
-[Termux](https://termux.dev):
+Each release carries a build for 64-bit and one for 32-bit ARM phones running
+[Termux](https://termux.dev): `wamux_<version>_aarch64.deb` and
+`wamux-<version>-aarch64-linux-android.tar.gz`, or `wamux_<version>_arm.deb` and
+`wamux-<version>-armv7-linux-androideabi.tar.gz`. `dpkg --print-architecture`
+in Termux says which one (`aarch64` or `arm`):
 
 ```sh
-apt install ./wamux_<version>_aarch64.deb
+apt install ./wamux_<version>_aarch64.deb   # or ./wamux_<version>_arm.deb
 pkg install termux-services && sv-enable wamux
 ```
 

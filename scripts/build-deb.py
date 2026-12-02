@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """#277: package an already built wamux binary as a .deb.
 
-Usage: scripts/build-deb.py <debian|termux> <version> <binary> <outdir> [--unit PATH]
+Usage: scripts/build-deb.py <debian|termux|termux-arm> <version> <binary> <outdir> [--unit PATH]
 
 Why: the release compiles once per platform and packages many times, so the
 .deb carries the same bytes as the tarball the release job checked. This script
@@ -47,17 +47,16 @@ class Flavor:
     recommends: str | None
 
 
+TERMUX_DOCS = ["README.md", "CHANGELOG.md", *LICENSES, "docs/TERMUX.md", "wamux.toml.example"]
 FLAVORS = {
     "debian": Flavor(
         "amd64", "usr",
         ["README.md", "CHANGELOG.md", *LICENSES, "docs/DEPLOYMENT.md", "wamux.toml.example"],
         None,
     ),
-    "termux": Flavor(
-        "aarch64", TERMUX_ROOT,
-        ["README.md", "CHANGELOG.md", *LICENSES, "docs/TERMUX.md", "wamux.toml.example"],
-        "termux-services",
-    ),
+    "termux": Flavor("aarch64", TERMUX_ROOT, TERMUX_DOCS, "termux-services"),
+    # Termux names 32-bit ARM `arm`, whatever the Rust triple says (armv7).
+    "termux-arm": Flavor("arm", TERMUX_ROOT, TERMUX_DOCS, "termux-services"),
 }
 
 File = tuple[str, bytes, int]  # path without ./, content, mode

@@ -2,10 +2,10 @@
 # Build a release tarball: one binary per platform, built once.
 #
 # The musl target (default) is the static binary the tarball, the scratch image
-# and the Debian package share (#218). aarch64-linux-android is the Termux build
-# (#277): bionic, not musl, because a static musl binary cannot resolve names on
-# Android. Each target keeps its own binary path so one run does not clobber the
-# other's.
+# and the Debian package share (#218). aarch64-linux-android and
+# armv7-linux-androideabi are the Termux builds (#277, #293): bionic, not musl,
+# because a static musl binary cannot resolve names on Android. Each target keeps
+# its own binary path so one run does not clobber the other's.
 #
 # The archive is meant to be self-sufficient: the binary alone is not a
 # distribution. It carries the license texts (the MIT/Apache terms of ~356
@@ -39,20 +39,20 @@ configure_target() {
       # Stripped once, at a fixed path: the workflow checks this file is static,
       # uploads it, and the image job compares the image's binary to it.
       BINARY="${OUTDIR}/bin/wamux"
-      STRIP=strip
+      STRIP="strip"
       ;;
-    aarch64-linux-android)
+    aarch64-linux-android | armv7-linux-androideabi)
       # The defaults of a Termux build live behind the `termux` feature (#277).
-      # The host strip cannot read aarch64, so the NDK's does the stripping.
+      # The host strip cannot read ARM, so the NDK's does the stripping.
       # shellcheck source=scripts/android-env.sh
       source scripts/android-env.sh
-      use_android_ndk
+      use_android_ndk "$TARGET"
       BINARY="${OUTDIR}/bin/${TARGET}/wamux"
       STRIP="$ANDROID_LLVM_STRIP"
       CARGO_FEATURES=(--features termux)
       ;;
     *)
-      echo "ERROR: unsupported target '$TARGET' (x86_64-unknown-linux-musl or aarch64-linux-android)" >&2
+      echo "ERROR: unsupported target '$TARGET' (x86_64-unknown-linux-musl, aarch64-linux-android or armv7-linux-androideabi)" >&2
       exit 1
       ;;
   esac
@@ -61,7 +61,7 @@ configure_target() {
 # What goes in the archive besides the binary, licenses and docs.
 stage_platform_files() {
   local stage="$1"
-  if [[ "$TARGET" == aarch64-linux-android ]]; then
+  if [[ "$TARGET" == *-linux-android* ]]; then
     mkdir -p "${stage}/contrib/termux/log"
     install -m 0755 contrib/termux/run "${stage}/contrib/termux/"
     install -m 0755 contrib/termux/log/run "${stage}/contrib/termux/log/"

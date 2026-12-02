@@ -152,8 +152,19 @@ jobs:
   # fails the PR, not the release. It runs the release's own scripts end to
   # end: tarball, binary check, .deb, .deb check.
   android:
-    name: android (termux build and package)
+    name: android ${{ matrix.termux_arch }} (termux build and package)
     runs-on: ubuntu-26.04
+    # Both Termux architectures (#293); each leg keeps its own cache below.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            termux_arch: aarch64
+            deb_flavor: termux
+          - target: armv7-linux-androideabi
+            termux_arch: arm
+            deb_flavor: termux-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -164,22 +175,25 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           cache: true
+          # The two legs build different targets: without this they would share
+          # the job-based key and overwrite each other's cache.
+          cache-key: ${{ matrix.target }}
 
       # The NDK comes with the runner image (ANDROID_NDK_LATEST_HOME), which
       # scripts/android-env.sh reads; only the rust target is added by hand.
       - name: android target
-        run: rustup target add aarch64-linux-android
+        run: rustup target add ${{ matrix.target }}
 
       # The manifest is the only version a PR has (there is no tag), read the
       # way release-tarball.sh reads it.
       - name: build, check and package
         run: |
           version=$(awk '/^\[workspace\.package\]/{p=1} p && /^version = /{gsub(/[",]/,"",$3); print $3; exit}' Cargo.toml)
-          binary=dist/bin/aarch64-linux-android/wamux
-          scripts/release-tarball.sh "$version" dist aarch64-linux-android
-          scripts/check-android-binary.py "$binary"
-          scripts/build-deb.py termux "$version" "$binary" dist
-          scripts/check-deb.sh "dist/wamux_${version}_aarch64.deb" termux "$binary"
+          binary=dist/bin/${{ matrix.target }}/wamux
+          scripts/release-tarball.sh "$version" dist ${{ matrix.target }}
+          scripts/check-android-binary.py "$binary" ${{ matrix.termux_arch }}
+          scripts/build-deb.py ${{ matrix.deb_flavor }} "$version" "$binary" dist
+          scripts/check-deb.sh "dist/wamux_${version}_${{ matrix.termux_arch }}.deb" ${{ matrix.deb_flavor }} "$binary"
 
   audit:
     name: cargo audit

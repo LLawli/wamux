@@ -1,24 +1,49 @@
 # wamux on Android (Termux)
 
 `wamux` runs on an Android phone inside [Termux](https://termux.dev), on an
-aarch64 device with Android 7 (API 24) or newer. It is the same daemon as on a
-server, built for Android's own C library (bionic): a static musl binary starts
-there but cannot resolve names, because Android has no `/etc/resolv.conf`.
+64-bit ARM (aarch64) or 32-bit ARM (armeabi-v7a) device with Android 7 (API 24)
+or newer. It is the same daemon as on a server, built for Android's own C
+library (bionic): a static musl binary starts there but cannot resolve names,
+because Android has no `/etc/resolv.conf`.
 
 Run it **inside Termux**, as the Termux user. A shell started by `adb shell`
 cannot: SELinux denies it binding a socket under `/data/local/tmp`.
 
+## Pick your architecture
+
+Each release carries a build for each architecture. Ask Termux which one the
+phone is:
+
+```sh
+dpkg --print-architecture
+```
+
+| It prints | Phone | `.deb` | Tarball |
+| --- | --- | --- | --- |
+| `aarch64` | 64-bit ARM | `wamux_<version>_aarch64.deb` | `wamux-<version>-aarch64-linux-android.tar.gz` |
+| `arm` | 32-bit ARM (armeabi-v7a) | `wamux_<version>_arm.deb` | `wamux-<version>-armv7-linux-androideabi.tar.gz` |
+
+Termux calls the 32-bit architecture `arm`; the Rust target is
+`armv7-linux-androideabi`. Anything else (`x86_64`, `i686`) has no build.
+
 ## Install
 
-From the `.deb`, which also installs the service definition:
+From the `.deb`, which also installs the service definition. On aarch64:
 
 ```sh
 curl -LO https://github.com/LLawli/wamux/releases/download/v<version>/wamux_<version>_aarch64.deb
 apt install ./wamux_<version>_aarch64.deb
 ```
 
+On 32-bit ARM:
+
+```sh
+curl -LO https://github.com/LLawli/wamux/releases/download/v<version>/wamux_<version>_arm.deb
+apt install ./wamux_<version>_arm.deb
+```
+
 Or from the tarball, which holds the binary, the licenses and the same service
-files under `contrib/termux/`:
+files under `contrib/termux/`. On aarch64:
 
 ```sh
 curl -LO https://github.com/LLawli/wamux/releases/download/v<version>/wamux-<version>-aarch64-linux-android.tar.gz
@@ -26,8 +51,28 @@ tar -xzf wamux-<version>-aarch64-linux-android.tar.gz
 cp wamux-<version>-aarch64-linux-android/wamux "$PREFIX/bin/"
 ```
 
+On 32-bit ARM, the same with `armv7-linux-androideabi` in place of
+`aarch64-linux-android`:
+
+```sh
+curl -LO https://github.com/LLawli/wamux/releases/download/v<version>/wamux-<version>-armv7-linux-androideabi.tar.gz
+tar -xzf wamux-<version>-armv7-linux-androideabi.tar.gz
+cp wamux-<version>-armv7-linux-androideabi/wamux "$PREFIX/bin/"
+```
+
 Verify either with `gh attestation verify <file> -R LLawli/wamux`, as in
 [Verifying a release](DEPLOYMENT.md#verifying-a-release).
+
+## Limits of the 32-bit build
+
+- **It stops working in January 2038.** Android's C library keeps a 32-bit
+  `time_t` on 32-bit ARM, and the daemon reads the clock through it, as every
+  armv7 Android binary does.
+- **Memory is not measured.** The phones still on a 32-bit userland are mostly
+  low-RAM ones, where Android kills a background process sooner. How many
+  accounts one of them holds has not been measured.
+- **It has run in an emulator, not on a phone.** The test suites and a live
+  pairing passed in a Termux emulator; no physical ARMv7 phone has run it yet.
 
 ## Defaults
 
