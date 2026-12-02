@@ -12,6 +12,8 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
 ### Added
 
 - **A Get started tab on the client page** (#289,
@@ -532,7 +534,8 @@ reconnection policy, and any HTTP API. The core exposes the primitives (a
 `SendResult.message_id`, `Receipt` events, connection-state events) and lets
 the edge compose the policy. See the "Core purity" section in `CLAUDE.md`.
 
-[Unreleased]: https://github.com/LLawli/wamux/compare/v0.2.5...HEAD
+[Unreleased]: https://github.com/LLawli/wamux/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/LLawli/wamux/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/LLawli/wamux/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/LLawli/wamux/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/LLawli/wamux/compare/v0.2.2...v0.2.3
