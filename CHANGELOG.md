@@ -27,6 +27,14 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   `FavoritesChanged` with that chat added or removed. An empty list clears
   every favorite. Order is kept and each jid is relayed verbatim. Additive: no
   client breaks.
+- **A 32-bit ARM Termux build** (#293): each release also carries
+  `wamux_<version>_arm.deb` and `wamux-<version>-armv7-linux-androideabi.tar.gz`
+  for phones with a 32-bit userland (armeabi-v7a, Termux arch `arm`). In
+  Termux, `dpkg --print-architecture` says which package to install. The
+  armv7 build ran the unit, storage, service and daemon suites in a Termux
+  emulator and paired live; it has not run on a physical ARMv7 phone. Its
+  `time_t` is 32-bit, as for every armv7 Android binary, so it overflows in
+  2038.
 
 ### Changed
 
