@@ -12,7 +12,7 @@ use crate::messaging_service::harness::{
 };
 
 fn assert_every(results: &[(&str, Result<(), tonic::Status>)], code: Code) {
-    assert_eq!(results.len(), 24, "all 24 RPCs");
+    assert_eq!(results.len(), 25, "all 25 RPCs");
     for (rpc, result) in results {
         let status = result.as_ref().expect_err(rpc);
         assert_eq!(status.code(), code, "{rpc}: {status:?}");

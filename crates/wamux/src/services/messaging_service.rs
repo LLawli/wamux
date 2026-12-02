@@ -349,6 +349,17 @@ impl MessagingService for MessagingSvc {
         Ok(Response::new(pb::Empty {}))
     }
 
+    async fn set_favorites(
+        &self,
+        request: Request<pb::SetFavoritesRequest>,
+    ) -> Result<Response<pb::Empty>, Status> {
+        let req = request.into_inner();
+        let client = client_of(&self.registry, req.account.as_ref()).await?;
+        let chats = Jid::from_required_wire_list(req.chats)?;
+        chat_actions::set_favorites(&client, &chats).await?;
+        Ok(Response::new(pb::Empty {}))
+    }
+
     async fn send_contact(
         &self,
         request: Request<pb::SendContactRequest>,

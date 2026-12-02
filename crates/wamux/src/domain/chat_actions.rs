@@ -5,6 +5,8 @@
 
 use wamux_types::{ChatMessageRange, Jid, MessageTarget};
 use whatsapp_rust::Client;
+use whatsapp_rust::waproto::protobuf::MessageField;
+use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::domain::chat_message_range::lib_message_range;
 use crate::domain::messaging::message_ref_of;
@@ -128,4 +130,35 @@ pub async fn delete_chat(
         .delete_chat(chat.as_lib(), delete_media, lib_range)
         .await
         .map_err(client_err)
+}
+
+/// Replace the account's favorite chats with `chats`, in order (#267).
+/// Favorites is one `Set` for the whole account that the next one replaces,
+/// so this sends the list, never a toggle: the core keeps no list to toggle
+/// against. An empty slice is the "no favorites" list, with the action present.
+pub async fn set_favorites(client: &Client, chats: &[Jid]) -> Result<(), WamuxError> {
+    // The lib's typed helpers stamp with `runtime.wall_time_millis()`, which is
+    // crate-private; `wacore::time::now_millis` is the same clock.
+    let value = favorites_value(chats, wacore::time::now_millis());
+    client
+        .send_app_state_action(&whatsapp_rust::schemas::FAVORITES, &[], &value)
+        .await
+        .map_err(client_err)
+}
+
+/// The `SyncActionValue` for a favorites `Set`. The action is present even for
+/// an empty list: the lib reads an absent action as malformed on the way in.
+fn favorites_value(chats: &[Jid], timestamp_millis: i64) -> wa::SyncActionValue {
+    let mut action = wa::sync_action_value::FavoritesAction::default();
+    action.favorites = chats.iter().map(favorite_of).collect();
+    let mut value = wa::SyncActionValue::default();
+    value.favorites_action = MessageField::some(action);
+    value.timestamp = Some(timestamp_millis);
+    value
+}
+
+fn favorite_of(chat: &Jid) -> wa::sync_action_value::favorites_action::Favorite {
+    let mut favorite = wa::sync_action_value::favorites_action::Favorite::default();
+    favorite.id = Some(chat.to_string());
+    favorite
 }

@@ -1,4 +1,4 @@
-//! Every one of the 24 RPCs, called for one account with arguments valid in
+//! Every one of the 25 RPCs, called for one account with arguments valid in
 //! shape, for the tests that check a status all of them share. The name is
 //! the proto RPC, so a failure says which one.
 
@@ -136,6 +136,10 @@ async fn reads_and_marks(
     ]
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "one call per chat-action RPC, a flat list so a missing RPC shows as a missing entry"
+)]
 async fn chat_actions(
     m: &mut MessagingServiceClient<Channel>,
     account: &pb::AccountRef,
@@ -192,6 +196,15 @@ async fn chat_actions(
                 chat: chat(),
                 delete_media: false,
                 message_range: None,
+            })
+            .await
+            .map(drop),
+        ),
+        (
+            "SetFavorites",
+            m.set_favorites(pb::SetFavoritesRequest {
+                account: a(),
+                chats: jids(&[peer()]),
             })
             .await
             .map(drop),

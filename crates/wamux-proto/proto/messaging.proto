@@ -269,6 +269,18 @@ message DeleteChatRequest {
   SyncMessageRange message_range = 4;
 }
 
+// The account's favorite chats (#267). Favorites is ONE list for the whole
+// account, the same one FavoritesChanged carries: this REPLACES it, it does
+// not add to it. To favorite or unfavorite one chat, send the list the edge
+// mirrors from FavoritesChanged with that chat added or removed; the core
+// keeps no list to toggle against. An empty `chats` clears every favorite.
+// Order is kept and each jid is relayed verbatim: no dedupe, no
+// normalization. No message range: the mutation names no chat.
+message SetFavoritesRequest {
+  AccountRef account = 1;
+  repeated Jid chats = 2;
+}
+
 // --- Rich content sends ---
 
 message SendContactRequest {
@@ -565,6 +577,8 @@ service MessagingService {
   // Deletes the whole chat locally (distinct from DeleteMessage, which revokes
   // a single message for everyone).
   rpc DeleteChat(DeleteChatRequest) returns (Empty);
+  // Replace the account's favorite chats with `chats` (see SetFavoritesRequest).
+  rpc SetFavorites(SetFavoritesRequest) returns (Empty);
 
   // Rich content sends.
   rpc SendContact(SendContactRequest) returns (SendResult);
