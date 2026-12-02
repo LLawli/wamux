@@ -59,10 +59,10 @@ impl MediaSpool {
         })
     }
 
-    /// A new unnamed spool file (`O_TMPFILE`): it has no directory entry from
-    /// the first byte, so a crash cannot leave one behind.
+    /// A new spool file with no directory entry where `O_TMPFILE` is available
+    /// (see `unnamed`), so a crash there cannot leave one behind.
     pub(super) fn create_file(&self) -> Result<File, WamuxError> {
-        let file = tempfile::tempfile_in(self.dir())
+        let file = super::unnamed::create_unnamed(self.dir())
             .with_context(|| format!("creating a spool file in {}", self.dir().display()))?;
         Ok(file)
     }

@@ -67,9 +67,12 @@ media_max_bytes = 104857600            # WAMUX_MEDIA_MAX_BYTES, caps one upload 
   missing levels as `0700` at startup, proves it can create a file there, and
   stops with the path if it cannot. The shipped unit sets `CacheDirectory=wamux`
   and points the key at it; `docker-compose.yml` uses a volume.
-- **Files have no name.** They are opened unlinked (`O_TMPFILE`), so the
-  directory looks empty during and after every transfer, and a crash leaves
-  nothing behind to clean up.
+- **Files have no name on Linux and Android.** When the filesystem supports
+  `O_TMPFILE` they are opened with no directory entry, so the directory looks
+  empty during and after every transfer, and a crash leaves nothing behind. On
+  macOS, or a filesystem without `O_TMPFILE`, the file is created with a random
+  name in the `0700` directory and unlinked at once; a crash in that instant
+  can leave a `.tmp` file.
 - **Never on a tmpfs.** `/tmp` and `/run` are RAM on most systems; a spool there
   puts the files back in memory and defeats the point. Check `df -h
   $(dirname <dir>)`: the filesystem must be a real disk.

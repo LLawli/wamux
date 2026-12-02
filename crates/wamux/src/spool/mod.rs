@@ -1,12 +1,15 @@
 //! The media spool (#79): SendMedia, PostStatusMedia and DownloadMedia stage
 //! a transfer in a file here instead of holding the whole file in memory, so
-//! memory per transfer is constant. Spool files never have a name (unlinked
-//! from creation), and a global byte budget bounds what all transfers in
-//! flight may hold on disk.
+//! memory per transfer is constant. On Linux and Android a spool file never has
+//! a name when the filesystem supports `O_TMPFILE`. On macOS, or a filesystem
+//! without it, the file is created with a random name in the `0700` directory
+//! and unlinked at once, so a crash in that instant can leave a `.tmp` file.
+//! A global byte budget bounds what all transfers in flight may hold on disk.
 
 pub mod budget;
 pub mod ciphertext;
 pub mod download;
+mod unnamed;
 pub mod upload;
 
 use std::fs::DirBuilder;
@@ -79,7 +82,7 @@ pub fn prepare_spool_dir(dir: &Path) -> Result<(), SpoolDirError> {
         .create(dir)
         .map_err(create)?;
     // The probe file is unlinked from creation, so nothing is left behind.
-    tempfile::tempfile_in(dir).map_err(|source| SpoolDirError::NotWritable {
+    unnamed::create_unnamed(dir).map_err(|source| SpoolDirError::NotWritable {
         path: dir.display().to_string(),
         source,
     })?;
