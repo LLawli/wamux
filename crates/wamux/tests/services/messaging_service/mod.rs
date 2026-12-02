@@ -1,4 +1,4 @@
-//! MessagingService through the socket (#71): all 24 RPCs over a real Unix
+//! MessagingService through the socket (#71): all 25 RPCs over a real Unix
 //! socket and tonic client, with a companion account logged in against
 //! `MockWaServer`.
 //!
@@ -18,6 +18,7 @@ mod chat_actions;
 mod chat_actions_range;
 mod error_messages;
 mod every_rpc;
+mod favorites;
 mod harness;
 mod hermetic;
 mod history;

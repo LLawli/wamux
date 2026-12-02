@@ -265,9 +265,9 @@ scripts/check-service-coverage.py MediaService crates/wamux/tests/services/media
 stage "NewsletterService RPC coverage"
 scripts/check-service-coverage.py NewsletterService crates/wamux/tests/services/newsletter_service 10
 
-# #71: same net under MessagingService (23 RPCs).
+# #71: same net under MessagingService (25 RPCs).
 stage "MessagingService RPC coverage"
-scripts/check-service-coverage.py MessagingService crates/wamux/tests/services/messaging_service 24
+scripts/check-service-coverage.py MessagingService crates/wamux/tests/services/messaging_service 25
 
 # #197: same net under ContactService (15 RPCs). Its older RPCs are also tested
 # in grpc_server and group_service; this suite calls every one of them.

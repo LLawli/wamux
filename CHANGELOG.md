@@ -20,6 +20,13 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   note, and a program that replies to incoming texts and waits for DELIVERED,
   for Linux, macOS, Docker and Termux in grpcurl, Python, Go, Rust and
   JavaScript. Every request in it is checked against the protos in CI.
+- **`MessagingService/SetFavorites`** (#267): set the account's favorite chats
+  from a client, the outbound half of `FavoritesChanged`. Favorites is one list
+  for the whole account, so the request carries the whole list and replaces
+  it: to favorite or unfavorite one chat, send the list mirrored from
+  `FavoritesChanged` with that chat added or removed. An empty list clears
+  every favorite. Order is kept and each jid is relayed verbatim. Additive: no
+  client breaks.
 
 ### Changed
 

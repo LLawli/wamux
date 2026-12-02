@@ -565,6 +565,14 @@
           "comment": "Deletes the whole chat locally (distinct from DeleteMessage, which revokes\na single message for everyone)."
         },
         {
+          "name": "SetFavorites",
+          "inputType": "wamux.v1.SetFavoritesRequest",
+          "outputType": "wamux.v1.Empty",
+          "clientStreaming": false,
+          "serverStreaming": false,
+          "comment": "Replace the account's favorite chats with `chats` (see SetFavoritesRequest)."
+        },
+        {
           "name": "SendContact",
           "inputType": "wamux.v1.SendContactRequest",
           "outputType": "wamux.v1.SendResult",
@@ -10487,6 +10495,31 @@
           "number": 2,
           "label": "singular",
           "kind": "string"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "SetFavoritesRequest",
+      "fullName": "wamux.v1.SetFavoritesRequest",
+      "file": "messaging.proto",
+      "comment": "The account's favorite chats (#267). Favorites is ONE list for the whole\naccount, the same one FavoritesChanged carries: this REPLACES it, it does\nnot add to it. To favorite or unfavorite one chat, send the list the edge\nmirrors from FavoritesChanged with that chat added or removed; the core\nkeeps no list to toggle against. An empty `chats` clears every favorite.\nOrder is kept and each jid is relayed verbatim: no dedupe, no\nnormalization. No message range: the mutation names no chat.",
+      "fields": [
+        {
+          "name": "account",
+          "jsonName": "account",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.AccountRef"
+        },
+        {
+          "name": "chats",
+          "jsonName": "chats",
+          "number": 2,
+          "label": "repeated",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
         }
       ],
       "oneofs": []
