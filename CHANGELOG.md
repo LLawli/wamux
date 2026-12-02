@@ -125,6 +125,10 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   whose mutation has no range, while the RPC still answered `ok`. Measured live:
   `last_message_timestamp` alone is enough. A request without a range is
   relayed as before, so an edge that never sets it sees no change.
+- **On Android, a `socket_group` naming an unknown group fails startup as
+  "socket_group ... does not exist"** (#296). It failed as an I/O error reading
+  "Success": bionic reports an unknown name as an error and `nix` reads a stale
+  `errno` for it. Startup was refused either way.
 
 ### Security
 
