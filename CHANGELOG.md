@@ -44,6 +44,18 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   input (text, number, switch, list, nested group), and the JSON is shown, not
   typed. The preset row is gone; its flow is the Get started tab.
 
+### Fixed
+
+- **On Android, a `socket_group` naming an unknown group fails startup as
+  "socket_group ... does not exist"** (#296). It failed as an I/O error reading
+  "Success": bionic reports an unknown name as an error and `nix` reads a stale
+  `errno` for it. Startup was refused either way.
+- **On Android, media spool files have no name** (#297), as on Linux: they are
+  opened with `O_TMPFILE`. Before, each one was created with a random name and
+  unlinked at once, so a crash in that instant left a `.tmp` file in the spool
+  directory. macOS, and a filesystem without `O_TMPFILE`, still work that way;
+  `docs/DEPLOYMENT.md` says so.
+
 ## [0.2.5] - 2026-12-01
 
 ### Added
@@ -125,10 +137,6 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   whose mutation has no range, while the RPC still answered `ok`. Measured live:
   `last_message_timestamp` alone is enough. A request without a range is
   relayed as before, so an edge that never sets it sees no change.
-- **On Android, a `socket_group` naming an unknown group fails startup as
-  "socket_group ... does not exist"** (#296). It failed as an I/O error reading
-  "Success": bionic reports an unknown name as an error and `nix` reads a stale
-  `errno` for it. Startup was refused either way.
 
 ### Security
 
