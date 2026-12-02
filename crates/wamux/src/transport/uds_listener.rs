@@ -129,12 +129,42 @@ fn resolve_group(group: &str) -> Result<Gid, BindError> {
     if let Ok(number) = group.parse::<u32>() {
         return Ok(Gid::from_raw(number));
     }
-    match Group::from_name(group) {
-        Ok(Some(found)) => Ok(found.gid),
-        Ok(None) => Err(BindError::GroupNotFound {
-            group: group.to_string(),
-        }),
-        Err(errno) => Err(io_error("look up group", group, errno.into())),
+    let lookup = Group::from_name(group).map(|found| found.map(|found| found.gid));
+    read_group_lookup(group, lookup, THIS_LIBC)
+}
+
+/// Which C library answered a group lookup. Bionic reports an unknown name as
+/// an error, where glibc and musl answer "no such group" (#296).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum GroupLookupLibc {
+    Bionic,
+    Other,
+}
+
+const THIS_LIBC: GroupLookupLibc = if cfg!(target_os = "android") {
+    GroupLookupLibc::Bionic
+} else {
+    GroupLookupLibc::Other
+};
+
+/// What `Group::from_name` answered for `group`, read for `libc`.
+fn read_group_lookup(
+    group: &str,
+    lookup: nix::Result<Option<Gid>>,
+    libc: GroupLookupLibc,
+) -> Result<Gid, BindError> {
+    let not_found = || BindError::GroupNotFound {
+        group: group.to_string(),
+    };
+    match (lookup, libc) {
+        (Ok(Some(gid)), _) => Ok(gid),
+        (Ok(None), _) => Err(not_found()),
+        // Bionic's getgrnam_r returns ENOENT for an unknown name but restores
+        // errno, and nix reads errno instead of the return value, so the errno
+        // it reports is stale (0, "Success"). ERANGE cannot happen there, so
+        // any error means the name is unknown (#296). Do not match the value.
+        (Err(_), GroupLookupLibc::Bionic) => Err(not_found()),
+        (Err(errno), GroupLookupLibc::Other) => Err(io_error("look up group", group, errno.into())),
     }
 }
 
@@ -242,3 +272,7 @@ fn give_to_group(staged: &Path, gid: Gid, name: &str, path: &str) -> Result<(), 
 pub fn unlink(path: &str) {
     let _ = std::fs::remove_file(path);
 }
+
+#[cfg(test)]
+#[path = "uds_listener_tests.rs"]
+mod tests;
