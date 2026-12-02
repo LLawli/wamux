@@ -105,7 +105,8 @@ sha2 = "0.11"
 # #77: `socket_group` by name (NSS) and the chown that sets it. `fs` is the
 # daemon's own umask (#218).
 nix = { workspace = true, features = ["user", "fs"] }
-# #79: unnamed spool files (`tempfile_in`, O_TMPFILE) for media transfers.
+# #79: the fallback (and the macOS path) for spool files when `O_TMPFILE` is
+# unavailable: `tempfile_in` creates a named file and unlinks it at once.
 tempfile = "3"
 
 wacore.workspace = true
