@@ -10,7 +10,7 @@ pub mod event_ring;
 pub mod send_echo;
 pub mod shutdown_report;
 
-pub use account_handle::{AccountHandle, RunningBot};
+pub use account_handle::{AccountHandle, ClientOptions, PairingMode, RunningBot};
 pub use account_registry::{AccountRegistry, RegistryTuning};
 pub use event_publisher::EventPublisher;
 pub use event_ring::EventRing;

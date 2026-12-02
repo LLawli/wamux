@@ -20,7 +20,7 @@ use crate::config::DEFAULT_REPLAY_MAX_EVENT_BYTES;
 use crate::domain::bot_factory::build_bot;
 use crate::error::{WamuxError, client_err};
 use crate::proto::v1 as pb;
-use crate::state::account_handle::RunningBot;
+use crate::state::account_handle::{ClientOptions, RunningBot};
 use crate::state::{AccountHandle, EventRing};
 use crate::storage::{AccountRow, CreateAccountError, StorageEngine};
 
@@ -225,6 +225,7 @@ impl AccountRegistry {
         // Restore the exact prior state on failure, not a literal Disconnected:
         // connect overwrites LoggedOut/Banned, and those are terminal.
         let before = handle.current_state();
+        let options = ClientOptions::of(pair_code.as_ref(), skip_history);
         let _ = handle.state_tx.send(pb::ConnectionState::Connecting);
         let bot = build_bot(
             self.storage.device_backend(handle.device_id),
@@ -262,8 +263,36 @@ impl AccountRegistry {
             bot_handle.await;
             supervised.on_bot_exited().await;
         });
-        handle.set_running(RunningBot { supervisor }).await;
+        handle
+            .set_running(RunningBot {
+                supervisor,
+                options,
+            })
+            .await;
         Ok(())
+    }
+
+    /// Connect for a pairing call (#291). A stopped account connects with
+    /// `options`. A running one is joined when it was built with the same
+    /// options (a second stream on the pairing in progress, #250), and refused
+    /// with FailedPrecondition naming DisconnectAccount when not: the library
+    /// reads the options at build time only, so they could not apply.
+    pub async fn connect_for_pairing(
+        &self,
+        handle: &Arc<AccountHandle>,
+        options: ClientOptions,
+    ) -> Result<(), WamuxError> {
+        match handle.running_options().await {
+            Some(running) if running == options => Ok(()),
+            Some(_) => Err(WamuxError::FailedPrecondition(
+                "the account is already pairing with other options: DisconnectAccount first"
+                    .to_owned(),
+            )),
+            None => {
+                self.connect(handle, options.pair_code_options(), options.skip_history)
+                    .await
+            }
+        }
     }
 
     /// Whether the stored device holds a `pn`, the library's own rule for login
