@@ -41,4 +41,8 @@ fi
 python3 scripts/gen-third-party.py --check-covers aarch64-apple-darwin x86_64-apple-darwin \
     || fail "an Apple target links crates $FILE does not list"
 
+# Same for the Termux tarballs and debs (#293).
+python3 scripts/gen-third-party.py --check-covers aarch64-linux-android armv7-linux-androideabi \
+    || fail "an Android target links crates $FILE does not list"
+
 echo "third-party licenses ok: $count crates, whatsapp-rust $locked"
