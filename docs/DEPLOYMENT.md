@@ -372,9 +372,9 @@ Each release ships tarballs, Debian packages and a macOS PKG on the GitHub
 release page, and an image at `ghcr.io/llawli/wamux:<tag>`. The Linux tarball,
 the Debian package and the image carry the same static musl binary (the linux
 job checks it has no dynamic dependency, packages that very file, and the image
-job checks the pushed image holds it too); the Android tarball and the Termux
-package carry one bionic binary (see [Termux](TERMUX.md)); the PKG carries a
-universal macOS binary. Every artifact carries a build provenance attestation (#78):
+job checks the pushed image holds it too); the Android tarballs and the Termux
+packages (aarch64 and 32-bit ARM) carry one bionic binary per architecture (see
+[Termux](TERMUX.md)); the PKG carries a universal macOS binary. Every artifact carries a build provenance attestation (#78):
 a signed statement, made by the release workflow itself, of which commit and
 which workflow run produced the artifact. The `.sha256` next to the tarball and
 the PKG only proves the download matches the release page; the attestation
@@ -385,6 +385,8 @@ gh attestation verify wamux-<version>-x86_64-unknown-linux-musl.tar.gz -R LLawli
 gh attestation verify wamux_<version>_amd64.deb -R LLawli/wamux
 gh attestation verify wamux-<version>-aarch64-linux-android.tar.gz -R LLawli/wamux
 gh attestation verify wamux_<version>_aarch64.deb -R LLawli/wamux
+gh attestation verify wamux-<version>-armv7-linux-androideabi.tar.gz -R LLawli/wamux
+gh attestation verify wamux_<version>_arm.deb -R LLawli/wamux
 gh attestation verify wamux-<version>-macos-universal.pkg -R LLawli/wamux
 gh attestation verify oci://ghcr.io/llawli/wamux:<tag> -R LLawli/wamux
 ```

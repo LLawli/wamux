@@ -15,8 +15,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
 GENERATOR = REPO / "scripts" / "gen-third-party.py"
-EXPECTED_TARGETS = ("x86_64-unknown-linux-musl", "aarch64-apple-darwin", "x86_64-apple-darwin")
-APPLE_TARGETS = EXPECTED_TARGETS[1:]
+APPLE_TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
+# The Termux tarballs and debs ship the same file (#293); armv7 links crates
+# (figment's `atomic`, and `bytemuck` through it) that no 64-bit graph does.
+ANDROID_TARGETS = ("aarch64-linux-android", "armv7-linux-androideabi")
+EXPECTED_TARGETS = ("x86_64-unknown-linux-musl", *APPLE_TARGETS, *ANDROID_TARGETS)
 
 
 def load_generator():
@@ -86,6 +89,13 @@ class GeneratedUnion(unittest.TestCase):
         rows = table_pairs(self.text)
         self.assertGreaterEqual(len(rows), 300, "absolute floor, not a derived count")
         for target in APPLE_TARGETS:
+            missing = sorted(self.gen.shipped_pairs(target) - rows)
+            self.assertEqual(missing, [], f"{target} links crates the file does not list")
+
+    def test_every_android_crate_is_a_row(self):
+        rows = table_pairs(self.text)
+        self.assertGreaterEqual(len(rows), 300, "absolute floor, not a derived count")
+        for target in ANDROID_TARGETS:
             missing = sorted(self.gen.shipped_pairs(target) - rows)
             self.assertEqual(missing, [], f"{target} links crates the file does not list")
 

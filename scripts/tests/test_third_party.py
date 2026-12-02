@@ -206,6 +206,7 @@ class WalkUp(unittest.TestCase):
 
 
 APPLE_TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
+ANDROID_TARGETS = ("aarch64-linux-android", "armv7-linux-androideabi")
 
 
 class Committed(unittest.TestCase):
@@ -218,6 +219,13 @@ class Committed(unittest.TestCase):
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output)
         for target in APPLE_TARGETS:
+            self.assertIn(target, output)
+
+    def test_the_check_covers_both_android_targets(self):
+        result = run_check()
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        for target in ANDROID_TARGETS:
             self.assertIn(target, output)
 
 
@@ -245,6 +253,16 @@ class Covers(unittest.TestCase):
         self.assertNotIn("Traceback", output)
         for target in APPLE_TARGETS:
             self.assertIn(target, output)
+
+    def test_the_android_graphs_are_covered(self):
+        result = subprocess.run(
+            ["python3", str(GENERATOR), "--check-covers", *ANDROID_TARGETS],
+            cwd=REPO, capture_output=True, text=True)
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertNotIn("Traceback", output)
+        for target in ANDROID_TARGETS:
+            self.assertIn(f"covered: {target}", output)
 
 
 if __name__ == "__main__":

@@ -98,12 +98,22 @@ jobs:
             dist/*.deb.sha256
           if-no-files-found: error
 
-  # The Android build (#277): one bionic binary, packaged as a tarball and as a
-  # Termux .deb. The linux job already ran the gates on this commit, so this one
-  # only builds and checks what it ships.
+  # The Android build (#277): one bionic binary per Termux architecture (#293),
+  # each packaged as a tarball and as a Termux .deb. The linux job already ran
+  # the gates on this commit, so this one only builds and checks what it ships.
   android:
-    name: tarball + deb (android termux)
+    name: tarball + deb (android termux ${{ matrix.termux_arch }})
     runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            termux_arch: aarch64
+            deb_flavor: termux
+          - target: armv7-linux-androideabi
+            termux_arch: arm
+            deb_flavor: termux-arm
     permissions:
       contents: read
       id-token: write
@@ -118,30 +128,34 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           cache: true
+          # The two legs build different targets: without this they would share
+          # the job-based key and overwrite each other's cache.
+          cache-key: ${{ matrix.target }}
 
       # The NDK comes with the runner image (ANDROID_NDK_LATEST_HOME), which
       # scripts/android-env.sh reads; only the rust target is added by hand.
       - name: android target
-        run: rustup target add aarch64-linux-android
+        run: rustup target add ${{ matrix.target }}
 
       # Same script and same feature set as the CI job, so the release builds
       # what a pull request already built.
       - name: build tarball
-        run: scripts/release-tarball.sh "${GITHUB_REF_NAME#v}" dist aarch64-linux-android
+        run: scripts/release-tarball.sh "${GITHUB_REF_NAME#v}" dist ${{ matrix.target }}
 
-      # Android starts only a bionic aarch64 binary: a static musl one cannot
-      # resolve names there.
+      # Android starts only a bionic binary of the right architecture: a static
+      # musl one cannot resolve names there.
       - name: binary runs on android
-        run: scripts/check-android-binary.py dist/bin/aarch64-linux-android/wamux
+        run: scripts/check-android-binary.py dist/bin/${{ matrix.target }}/wamux ${{ matrix.termux_arch }}
 
       - name: build deb
-        run: scripts/build-deb.py termux "${GITHUB_REF_NAME#v}" dist/bin/aarch64-linux-android/wamux dist
+        run: scripts/build-deb.py ${{ matrix.deb_flavor }} "${GITHUB_REF_NAME#v}" dist/bin/${{ matrix.target }}/wamux dist
 
       - name: check deb
         run: |
           version="${GITHUB_REF_NAME#v}"
-          scripts/check-deb.sh "dist/wamux_${version}_aarch64.deb" termux dist/bin/aarch64-linux-android/wamux
-          ( cd dist && sha256sum "wamux_${version}_aarch64.deb" > "wamux_${version}_aarch64.deb.sha256" )
+          deb="wamux_${version}_${{ matrix.termux_arch }}.deb"
+          scripts/check-deb.sh "dist/$deb" ${{ matrix.deb_flavor }} dist/bin/${{ matrix.target }}/wamux
+          ( cd dist && sha256sum "$deb" > "$deb.sha256" )
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -151,7 +165,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wamux-release-android
+          name: wamux-release-android-${{ matrix.termux_arch }}
           path: |
             dist/*.tar.gz
             dist/*.tar.gz.sha256
@@ -243,14 +257,16 @@ jobs:
         run: |
           linux_tarball=$(cd dist && echo *-x86_64-unknown-linux-musl.tar.gz)
           android_tarball=$(cd dist && echo *-aarch64-linux-android.tar.gz)
+          android_arm_tarball=$(cd dist && echo *-armv7-linux-androideabi.tar.gz)
           debian_deb=$(cd dist && echo *_amd64.deb)
           termux_deb=$(cd dist && echo *_aarch64.deb)
+          termux_arm_deb=$(cd dist && echo *_arm.deb)
           pkg=$(cd dist && echo *.pkg)
           {
             printf '\n## Verify\n\n'
-            printf 'The Linux tarball and the Debian package carry a static musl binary, the Android tarball and the Termux package a bionic one, and the PKG is a universal macOS installer. Every artifact carries a build provenance attestation. The container image is published by a job that starts only after this release succeeds, so it can appear a few minutes later.\n\n'
+            printf 'The Linux tarball and the Debian package carry a static musl binary, the Android tarballs and the Termux packages (aarch64 and 32-bit ARM) a bionic one, and the PKG is a universal macOS installer. Every artifact carries a build provenance attestation. The container image is published by a job that starts only after this release succeeds, so it can appear a few minutes later.\n\n'
             printf '```\n'
-            for artifact in "$linux_tarball" "$debian_deb" "$android_tarball" "$termux_deb" "$pkg"; do
+            for artifact in "$linux_tarball" "$debian_deb" "$android_tarball" "$termux_deb" "$android_arm_tarball" "$termux_arm_deb" "$pkg"; do
               printf 'gh attestation verify %s -R %s\n' "$artifact" "$GITHUB_REPOSITORY"
             done
             printf 'gh attestation verify oci://ghcr.io/%s:%s -R %s\n' "${GITHUB_REPOSITORY,,}" "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY"
@@ -261,6 +277,7 @@ jobs:
         run: |
           debian_deb=$(cd dist && echo *_amd64.deb)
           termux_deb=$(cd dist && echo *_aarch64.deb)
+          termux_arm_deb=$(cd dist && echo *_arm.deb)
           {
             printf '\n## Install on Debian/Ubuntu\n\n'
             printf 'The package (amd64) installs /usr/bin/wamux and a systemd user unit, and starts nothing:\n\n'
@@ -270,10 +287,14 @@ jobs:
             printf 'systemctl --user enable --now wamux\n'
             printf '```\n'
             printf '\n## Install in Termux\n\n'
-            printf 'The package (aarch64, Android 7 or newer) installs wamux and a termux-services service, disabled until you enable it. The defaults put the socket, spool and SQLite store under the Termux prefix. See docs/TERMUX.md for what keeps it alive on Android:\n\n'
+            printf 'The package (Android 7 or newer) installs wamux and a termux-services service, disabled until you enable it. The defaults put the socket, spool and SQLite store under the Termux prefix. See docs/TERMUX.md for what keeps it alive on Android.\n\n'
+            printf 'Pick the package for your phone: run dpkg --print-architecture in Termux. aarch64 takes the _aarch64.deb, arm (32-bit ARM, armeabi-v7a) takes the _arm.deb.\n\n'
             printf '```\n'
             printf 'curl -LO https://github.com/%s/releases/download/%s/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$termux_deb"
             printf 'apt install ./%s\n' "$termux_deb"
+            printf '# on a 32-bit ARM phone, use instead:\n'
+            printf 'curl -LO https://github.com/%s/releases/download/%s/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "$termux_arm_deb"
+            printf 'apt install ./%s\n' "$termux_arm_deb"
             printf 'pkg install termux-services && sv-enable wamux\n'
             printf '```\n'
           } >> dist/notes.md

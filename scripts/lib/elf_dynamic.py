@@ -1,39 +1,69 @@
-"""Read the dynamic-linking facts of an ELF64 little-endian binary: its program
-headers, its PT_INTERP and its DT_NEEDED names.
+"""Read the dynamic-linking facts of a little-endian ELF32 or ELF64 binary: its
+program headers, its PT_INTERP and its DT_NEEDED names.
 
 Shared by scripts/check-static-binary.py and scripts/check-android-binary.py so
 the release gates parse an ELF one way. Stdlib only: the release runner needs no
 `file` or `readelf`.
 """
 import struct
+from dataclasses import dataclass
 
 ELF_MAGIC = b"\x7fELF"
-ELFCLASS64, ELFDATA2LSB = 2, 1
-EHDR_SIZE = 64
-PHDR = struct.Struct("<IIQQQQQQ")  # type, flags, offset, vaddr, paddr, filesz, memsz, align
-DYN = struct.Struct("<qQ")  # d_tag, d_val
+ELFCLASS32, ELFCLASS64, ELFDATA2LSB = 1, 2, 1
 PT_LOAD, PT_DYNAMIC, PT_INTERP = 1, 2, 3
 DT_NULL, DT_NEEDED, DT_STRTAB = 0, 1, 5
 
 Segment = tuple[int, int, int, int]  # type, file offset, vaddr, file size
 
 
+@dataclass(frozen=True)
+class Layout:
+    """The field offsets and record shapes that differ between ELF32 and ELF64."""
+
+    ehdr_size: int
+    phoff_at: int  # e_phoff
+    phentsize_at: int  # e_phentsize, followed by e_phnum
+    phoff: struct.Struct
+    phdr: struct.Struct
+    dyn: struct.Struct
+    # indexes of type, offset, vaddr, filesz inside a program header row
+    fields: tuple[int, int, int, int]
+
+
+LAYOUTS = {
+    # type, flags, offset, vaddr, paddr, filesz, memsz, align
+    ELFCLASS64: Layout(64, 32, 54, struct.Struct("<Q"), struct.Struct("<IIQQQQQQ"),
+                       struct.Struct("<qQ"), (0, 2, 3, 5)),
+    # type, offset, vaddr, paddr, filesz, memsz, flags, align
+    ELFCLASS32: Layout(52, 28, 42, struct.Struct("<I"), struct.Struct("<IIIIIIII"),
+                       struct.Struct("<iI"), (0, 1, 2, 4)),
+}
+
+
 class NotElf(Exception):
     """The file is not an ELF this parser can read; the message says why."""
 
 
-def read_segments(data: bytes) -> list[Segment]:
-    """Program headers of a little-endian ELF64, or `NotElf` if it is not one."""
+def layout_of(data: bytes) -> Layout:
+    """The layout of a little-endian ELF32 or ELF64, or `NotElf` if it is neither."""
     if data[:4] != ELF_MAGIC:
         raise NotElf("not an ELF file")
-    if len(data) < EHDR_SIZE or data[4] != ELFCLASS64 or data[5] != ELFDATA2LSB:
-        raise NotElf("not an ELF file of class 64, little endian")
-    phoff, = struct.unpack_from("<Q", data, 32)
-    phentsize, phnum = struct.unpack_from("<HH", data, 54)
-    if phentsize != PHDR.size or phoff + phnum * phentsize > len(data):
+    layout = LAYOUTS.get(data[4]) if len(data) > 5 else None
+    if layout is None or data[5] != ELFDATA2LSB or len(data) < layout.ehdr_size:
+        raise NotElf("not an ELF file of class 32 or 64, little endian")
+    return layout
+
+
+def read_segments(data: bytes) -> list[Segment]:
+    """Program headers of a little-endian ELF32 or ELF64, or `NotElf` if it is not one."""
+    layout = layout_of(data)
+    phoff, = layout.phoff.unpack_from(data, layout.phoff_at)
+    phentsize, phnum = struct.unpack_from("<HH", data, layout.phentsize_at)
+    if phentsize != layout.phdr.size or phoff + phnum * phentsize > len(data):
         raise NotElf("not an ELF file with a readable program header table")
-    rows = (PHDR.unpack_from(data, phoff + i * phentsize) for i in range(phnum))
-    return [(kind, offset, vaddr, filesz) for kind, _, offset, vaddr, _, filesz, _, _ in rows]
+    pick = layout.fields
+    rows = (layout.phdr.unpack_from(data, phoff + i * phentsize) for i in range(phnum))
+    return [tuple(row[i] for i in pick) for row in rows]  # type: ignore[misc]
 
 
 def vaddr_to_offset(segments: list[Segment], vaddr: int) -> int:
@@ -44,12 +74,12 @@ def vaddr_to_offset(segments: list[Segment], vaddr: int) -> int:
     raise NotElf(f"dynamic section points at unmapped address {vaddr:#x}")
 
 
-def dynamic_entries(data: bytes, segment: Segment) -> list[tuple[int, int]]:
+def dynamic_entries(data: bytes, segment: Segment, dyn: struct.Struct) -> list[tuple[int, int]]:
     """(tag, value) pairs of a PT_DYNAMIC segment, up to DT_NULL."""
     _, offset, _, filesz = segment
     entries: list[tuple[int, int]] = []
-    for at in range(offset, min(offset + filesz, len(data)) - DYN.size + 1, DYN.size):
-        tag, value = DYN.unpack_from(data, at)
+    for at in range(offset, min(offset + filesz, len(data)) - dyn.size + 1, dyn.size):
+        tag, value = dyn.unpack_from(data, at)
         if tag == DT_NULL:
             break
         entries.append((tag, value))
@@ -65,7 +95,7 @@ def needed_libraries(data: bytes, segments: list[Segment]) -> list[str]:
     """Names of the DT_NEEDED entries of every PT_DYNAMIC segment."""
     names: list[str] = []
     for segment in (s for s in segments if s[0] == PT_DYNAMIC):
-        entries = dynamic_entries(data, segment)
+        entries = dynamic_entries(data, segment, layout_of(data).dyn)
         wanted = [value for tag, value in entries if tag == DT_NEEDED]
         strtab = next((value for tag, value in entries if tag == DT_STRTAB), None)
         if wanted and strtab is None:
@@ -84,6 +114,6 @@ def interpreter(data: bytes, segments: list[Segment]) -> str | None:
 
 
 def machine(data: bytes) -> int:
-    """e_machine of an ELF already accepted by `read_segments`."""
+    """e_machine of an ELF already accepted by `read_segments` (same offset in both classes)."""
     value, = struct.unpack_from("<H", data, 18)
     return value

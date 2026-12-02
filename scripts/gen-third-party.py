@@ -29,8 +29,11 @@ from pathlib import Path
 TARGET = "x86_64-unknown-linux-musl"
 # The macOS PKG ships this same file, and the Apple graphs link crates the musl
 # one does not (whoami's objc2 crates since sqlx 0.9.1), so the file lists every
-# crate any of these targets links (#231, #260).
-TARGETS = (TARGET, "aarch64-apple-darwin", "x86_64-apple-darwin")
+# crate any of these targets links (#231, #260). The Termux tarballs and debs
+# ship the same file too (#293): the bionic graphs link crates musl does not
+# (armv7 pulls figment's `atomic` and `bytemuck`).
+TARGETS = (TARGET, "aarch64-apple-darwin", "x86_64-apple-darwin",
+           "aarch64-linux-android", "armv7-linux-androideabi")
 LICENSE_FILENAMES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "LICENSE-MIT",
                      "LICENSE-APACHE", "LICENCE", "COPYING", "UNLICENSE",
                      "LICENSE-MIT.md", "LICENSE-APACHE.md")
