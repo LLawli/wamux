@@ -23,6 +23,7 @@ mod messaging_service;
 mod newsletter_service;
 mod pairing_connect_errors;
 mod pairing_paired_account;
+mod pairing_running_client;
 mod pairing_shutdown;
 mod stop_stuck_handshake;
 mod stress_newsletter_history;

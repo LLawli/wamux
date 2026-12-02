@@ -32,7 +32,7 @@
           "outputType": "wamux.v1.PairingUpdate",
           "clientStreaming": false,
           "serverStreaming": true,
-          "comment": "A connect that fails fails this call itself, with the Status ConnectAccount\ngives, before any stream exists (#250).\nAn account with a stored identity (paired or logged out) gets\nFailedPrecondition: it would log in, and no QR or code would ever come\n(#253). To pair again, DeleteAccount and CreateAccount; pass the same\nexternal_ref to keep addressing it by that ref. Only the uuid changes."
+          "comment": "A connect that fails fails this call itself, with the Status ConnectAccount\ngives, before any stream exists (#250).\nAn account with a stored identity (paired or logged out) gets\nFailedPrecondition: it would log in, and no QR or code would ever come\n(#253). To pair again, DeleteAccount and CreateAccount; pass the same\nexternal_ref to keep addressing it by that ref. Only the uuid changes.\nA call on an account whose client already runs (a pairing in progress, or\nConnectAccount) joins it when it asks for the same options (mode, phone\nnumber, custom_code, backfill_history) and gets FailedPrecondition when it\nasks for others: the options apply only when the client is built, so\nDisconnectAccount before switching (#291)."
         },
         {
           "name": "PairWithCode",
@@ -40,7 +40,7 @@
           "outputType": "wamux.v1.PairingUpdate",
           "clientStreaming": false,
           "serverStreaming": true,
-          "comment": "A connect that fails fails this call itself, with the Status ConnectAccount\ngives, before any stream exists (#250).\nAn account with a stored identity (paired or logged out) gets\nFailedPrecondition: it would log in, and no QR or code would ever come\n(#253). To pair again, DeleteAccount and CreateAccount; pass the same\nexternal_ref to keep addressing it by that ref. Only the uuid changes."
+          "comment": "A connect that fails fails this call itself, with the Status ConnectAccount\ngives, before any stream exists (#250).\nAn account with a stored identity (paired or logged out) gets\nFailedPrecondition: it would log in, and no QR or code would ever come\n(#253). To pair again, DeleteAccount and CreateAccount; pass the same\nexternal_ref to keep addressing it by that ref. Only the uuid changes.\nA call on an account whose client already runs (a pairing in progress, or\nConnectAccount) joins it when it asks for the same options (mode, phone\nnumber, custom_code, backfill_history) and gets FailedPrecondition when it\nasks for others: the options apply only when the client is built, so\nDisconnectAccount before switching (#291)."
         },
         {
           "name": "ConnectAccount",
@@ -2767,7 +2767,7 @@
           "number": 2,
           "label": "singular",
           "kind": "bool",
-          "comment": "false (default) = skip the phone's history dump (relay-pure default).\ntrue = process and emit it as HistorySyncEvent(s) for backfill (e.g. a CRM)."
+          "comment": "false (default) = skip the phone's history dump (relay-pure default).\ntrue = process and emit it as HistorySyncEvent(s) for backfill (e.g. a CRM).\nApplies only to a stopped client: on a running one ConnectAccount is\nidempotent and this value changes nothing."
         }
       ],
       "oneofs": []

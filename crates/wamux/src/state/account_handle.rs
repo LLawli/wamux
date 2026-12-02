@@ -9,6 +9,7 @@ use tokio::sync::{Mutex, RwLock, broadcast, watch};
 use tokio::task::JoinHandle;
 use uuid::Uuid;
 use whatsapp_rust::Client;
+use whatsapp_rust::pair_code::PairCodeOptions;
 
 use super::event_bridge::EventCtx;
 use super::event_publisher::EventPublisher;
@@ -24,6 +25,59 @@ use crate::storage::AccountRow;
 /// down truthfully. `stop` aborts it when the grace period runs out.
 pub struct RunningBot {
     pub supervisor: JoinHandle<()>,
+    /// What the bot was built with. The library reads both at build time
+    /// only, so a later pairing call with other options cannot reach a running
+    /// bot and is refused rather than silently ignored (#291).
+    pub options: ClientOptions,
+}
+
+/// The build-time options of an account's client: how it pairs, and whether
+/// the phone's history dump is skipped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClientOptions {
+    pub pairing: PairingMode,
+    pub skip_history: bool,
+}
+
+/// How an unpaired client links. A client started by ConnectAccount is `Qr`:
+/// the library shows a QR whenever no pair code was configured.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PairingMode {
+    Qr,
+    Code {
+        phone_number: String,
+        custom_code: Option<String>,
+    },
+}
+
+impl ClientOptions {
+    /// The options of a client built with `pair_code` and `skip_history`.
+    pub fn of(pair_code: Option<&PairCodeOptions>, skip_history: bool) -> Self {
+        let pairing = pair_code.map_or(PairingMode::Qr, |options| PairingMode::Code {
+            phone_number: options.phone_number.clone(),
+            custom_code: options.custom_code.clone(),
+        });
+        Self {
+            pairing,
+            skip_history,
+        }
+    }
+
+    /// The library's pair code options for this mode; `None` pairs by QR.
+    pub fn pair_code_options(&self) -> Option<PairCodeOptions> {
+        let PairingMode::Code {
+            phone_number,
+            custom_code,
+        } = &self.pairing
+        else {
+            return None;
+        };
+        Some(PairCodeOptions {
+            phone_number: phone_number.clone(),
+            custom_code: custom_code.clone(),
+            ..Default::default()
+        })
+    }
 }
 
 pub struct AccountHandle {
@@ -109,6 +163,12 @@ impl AccountHandle {
 
     pub async fn is_running(&self) -> bool {
         self.running.lock().await.is_some()
+    }
+
+    /// The options the running bot was built with; `None` when none runs.
+    pub async fn running_options(&self) -> Option<ClientOptions> {
+        let running = self.running.lock().await;
+        running.as_ref().map(|bot| bot.options.clone())
     }
 
     /// Called by the supervisor when the run loop has terminally exited (the

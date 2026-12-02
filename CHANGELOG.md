@@ -30,6 +30,16 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ### Changed
 
+- **Breaking: `PairWithQr` and `PairWithCode` refuse other options on a running
+  client** (#291) with `FailedPrecondition`. Before, a pairing call on an
+  account whose client already ran (a pairing in progress, or after
+  `ConnectAccount`) answered ok and silently kept the mode it was started in:
+  `PairWithCode` after `PairWithQr` streamed only QR codes and dropped the phone
+  number. The pairing options (QR or code, the number and `custom_code`,
+  `backfill_history`) apply only when the client is built. A call with the same
+  options still joins the pairing in progress. To switch, call
+  `DisconnectAccount` first. `ConnectAccount` is unchanged and stays
+  idempotent; its `backfill_history` applies only to a stopped client.
 - **The request builder is a form** (#289): each field of the request is an
   input (text, number, switch, list, nested group), and the JSON is shown, not
   typed. The preset row is gone; its flow is the Get started tab.

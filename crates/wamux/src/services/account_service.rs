@@ -6,14 +6,13 @@ use tokio::sync::broadcast;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::{Request, Response, Status};
 use wamux_types::{AccountRef, relay_lib_jid};
-use whatsapp_rust::pair_code::PairCodeOptions;
 
 use super::account_to_proto;
 use crate::domain::pairing_update::pairing_stream_ends;
 use crate::error::WamuxError;
 use crate::proto::v1 as pb;
 use crate::proto::v1::account_service_server::AccountService;
-use crate::state::{AccountHandle, AccountRegistry};
+use crate::state::{AccountHandle, AccountRegistry, ClientOptions, PairingMode};
 use crate::transport::shutdown::Shutdown;
 
 pub struct AccountSvc {
@@ -68,14 +67,17 @@ type PairingTx = tokio::sync::mpsc::Sender<Result<pb::PairingUpdate, Status>>;
 /// asks for a QR and the stream would stay silent (#253); the refusal comes
 /// before subscribe and connect so a refused call starts nothing.
 ///
+/// A client that already runs is joined when it was built with the same
+/// options and refused with FailedPrecondition otherwise (#291): the options
+/// apply only when the client is built.
+///
 /// A failed connect fails the call itself, before any stream exists (#250): no
 /// pairing event follows a connect that failed, so a stream would stay silent,
 /// and the connect only builds the bot, so waiting for it costs milliseconds.
 async fn pairing_stream(
     registry: Arc<AccountRegistry>,
     handle: Arc<AccountHandle>,
-    pair_code: Option<PairCodeOptions>,
-    skip_history: bool,
+    options: ClientOptions,
     shutdown: Shutdown,
 ) -> Result<ReceiverStream<Result<pb::PairingUpdate, Status>>, Status> {
     if registry.has_stored_pn(&handle).await? {
@@ -91,7 +93,7 @@ async fn pairing_stream(
     // skip_history is the relay-pure default; the caller flips it via
     // backfill_history to capture the InitialBootstrap dump that the phone
     // pushes right after linking.
-    registry.connect(&handle, pair_code, skip_history).await?;
+    registry.connect_for_pairing(&handle, options).await?;
     tokio::spawn(forward_pairing_updates(events, tx, shutdown));
     Ok(ReceiverStream::new(rx))
 }
@@ -189,8 +191,10 @@ impl AccountService for AccountSvc {
             pairing_stream(
                 self.registry.clone(),
                 handle,
-                None,
-                !req.backfill_history,
+                ClientOptions {
+                    pairing: PairingMode::Qr,
+                    skip_history: !req.backfill_history,
+                },
                 self.shutdown.clone(),
             )
             .await?,
@@ -207,17 +211,18 @@ impl AccountService for AccountSvc {
         let handle = self
             .registry
             .resolve(&AccountRef::from_proto(req.account.as_ref())?)?;
-        let options = PairCodeOptions {
-            phone_number: req.phone_number,
-            custom_code: req.custom_code,
-            ..Default::default()
+        let options = ClientOptions {
+            pairing: PairingMode::Code {
+                phone_number: req.phone_number,
+                custom_code: req.custom_code,
+            },
+            skip_history: !req.backfill_history,
         };
         Ok(Response::new(
             pairing_stream(
                 self.registry.clone(),
                 handle,
-                Some(options),
-                !req.backfill_history,
+                options,
                 self.shutdown.clone(),
             )
             .await?,
