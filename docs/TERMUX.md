@@ -71,8 +71,9 @@ Verify either with `gh attestation verify <file> -R LLawli/wamux`, as in
 - **Memory is not measured.** The phones still on a 32-bit userland are mostly
   low-RAM ones, where Android kills a background process sooner. How many
   accounts one of them holds has not been measured.
-- **It has run in an emulator, not on a phone.** The test suites and a live
-  pairing passed in a Termux emulator; no physical ARMv7 phone has run it yet.
+- **No physical ARMv7 phone has run it.** The test suites run on every pull
+  request in Termux (32-bit ARM userland) on ARM hardware, and a live pairing
+  passed in a Termux emulator, but no ARMv7 phone has run it yet.
 
 ## Defaults
 
