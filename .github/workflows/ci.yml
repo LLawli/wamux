@@ -195,6 +195,101 @@ jobs:
           scripts/build-deb.py ${{ matrix.deb_flavor }} "$version" "$binary" dist
           scripts/check-deb.sh "dist/wamux_${version}_${{ matrix.termux_arch }}.deb" ${{ matrix.deb_flavor }} "$binary"
 
+  # The Termux test suites on every PR (#300), in two jobs. The NDK ships no
+  # linux-arm64 host toolchain, so the build stays on x86; the tests then run on
+  # an arm64 runner, which starts both the aarch64 and the 32-bit arm Termux
+  # images without qemu. Under qemu on x86 the same jobs took 36 and 48 minutes,
+  # and the `services` suite missed its 5 s deadlines when its tests ran in
+  # parallel.
+  # Only Android showed #296 and #297; this is the job that would have caught them.
+  android-tests-build:
+    name: android tests build ${{ matrix.termux_arch }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            termux_arch: aarch64
+          - target: armv7-linux-androideabi
+            termux_arch: arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Keeps the runner image's stable out of the cache key, see the `quick` job in ci.yml (#237).
+      - name: drop the runner's toolchains
+        run: rustup toolchain list --quiet | while read -r name; do rustup toolchain uninstall "$name"; done
+
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: true
+          # This leg builds debug test executables, not the release binary the
+          # `android` job caches under the plain target key.
+          cache-key: tests-${{ matrix.target }}
+
+      - name: android target
+        run: rustup target add ${{ matrix.target }}
+
+      - name: build and pack the test executables
+        run: scripts/android-test-build.sh ${{ matrix.target }} dist
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-tests-${{ matrix.target }}
+          path: dist/android-tests-${{ matrix.target }}.tar.gz
+          retention-days: 3
+
+  android-tests:
+    name: android tests ${{ matrix.termux_arch }} (termux on arm64)
+    needs: android-tests-build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-linux-android
+            termux_arch: aarch64
+          - target: armv7-linux-androideabi
+            termux_arch: arm
+    # Parts of the daemon, services, stress and metric suites open Postgres
+    # whatever WAMUX_TEST_ENGINE says (`common::pg_engine`), so the job needs
+    # the service. The Termux container reaches it over the host network.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: wamux
+          POSTGRES_PASSWORD: wamux
+          POSTGRES_DB: wamux
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U wamux"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      # The checkout supplies the scripts and the paths the tests compiled in
+      # (CARGO_MANIFEST_DIR, CARGO_BIN_EXE_wamux): $GITHUB_WORKSPACE is the same
+      # on both runners, so the unpacked executables sit where they expect.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-tests-${{ matrix.target }}
+
+      - name: unpack the test executables
+        run: tar xzf android-tests-${{ matrix.target }}.tar.gz
+
+      - name: pull the termux image
+        run: docker pull termux/termux-docker:${{ matrix.termux_arch }}
+
+      # The script runs every container with seccomp=unconfined: Docker's
+      # default profile kills 32-bit bionic at startup (personality(0xffffffff)).
+      - name: run the suites in termux
+        run: scripts/run-android-tests.py android-tests.tsv ${{ matrix.termux_arch }}
+
   audit:
     name: cargo audit
     runs-on: ubuntu-26.04
