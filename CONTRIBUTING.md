@@ -31,7 +31,8 @@ Hosted CI (`.github/workflows/ci.yml`) runs on every pull request and every
 push to `main`: `scripts/ci.sh (postgres)` (without `--full`, so the scale
 tests are still yours to run locally), `fmt + clippy + tests (sqlite)`,
 `scripts/ci.sh (macos, sqlite)`, the macOS package, the Android/Termux build
-and package, and `cargo audit`. Merge only after those checks pass.
+and package, the Android test suites (run in Termux on an arm64 runner), and
+`cargo audit`. Merge only after those checks pass.
 
 The dev profile uses `debug = "line-tables-only"`: backtraces and panics keep
 file:line, and `target/debug` is about a third of the size. If you need a
