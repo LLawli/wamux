@@ -274,9 +274,10 @@ scripts/check-service-coverage.py MessagingService crates/wamux/tests/services/m
 stage "ContactService RPC coverage"
 scripts/check-service-coverage.py ContactService crates/wamux/tests/services/contact_service 16
 
-# #200: same net under CallService (1 RPC, RejectCall).
+# #200: same net under CallService (4 RPCs: RejectCall, and the three of
+# answered calls, #304, whose suite is call_media/).
 stage "CallService RPC coverage"
-scripts/check-service-coverage.py CallService crates/wamux/tests/services/call_service.rs 1
+scripts/check-service-coverage.py CallService crates/wamux/tests/services 4
 
 if [[ "$NO_POSTGRES" == 1 ]]; then
   # The database-free subset. NOT the whole suite with a flag: storage_backend
