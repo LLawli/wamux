@@ -78,8 +78,8 @@
   // ---- builder: selection ------------------------------------------------------------
 
   function streamMark(method) {
-    if (method.clientStreaming) return " ⇉";
-    return method.serverStreaming ? " ⇇" : "";
+    const marks = { client: " ⇉", server: " ⇇", bidi: " ⇄", unary: "" };
+    return marks[S.shapeOf(method)];
   }
 
   function fillServices() {

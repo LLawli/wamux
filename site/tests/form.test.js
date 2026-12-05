@@ -156,3 +156,48 @@ test("the form's request is one callOf accepts", () => {
   const call = S.callOf(index, service, method, F.requestOf(form), "/run/wamux.sock");
   assert.equal(call.request.header.mimeType, "image/jpeg");
 });
+
+// #304: CallMedia is the contract's first bidirectional RPC. Its snippets must
+// send and read on the same call; the shape of a client upload would drop every
+// reply. Here with the other snippet-facing checks because this file is one the
+// gates run.
+require(path.join(SITE, "languages.js"));
+require(path.join(SITE, "rust.js"));
+
+function callMediaSnippet(lang) {
+  const service = index.services.find((s) => s.name === "CallService");
+  const method = service.methods.find((m) => m.name === "CallMedia");
+  const request = S.skeletonOf(index, method.inputType);
+  assert.ok(request.attach, "the skeleton opens with attach");
+  return S.generate(lang, S.callOf(index, service, method, request, "/run/wamux.sock"));
+}
+
+test("a bidirectional RPC has its own shape", () => {
+  const shapes = index.services.flatMap((s) => s.methods).map((m) => [m.name, S.shapeOf(m)]);
+  assert.deepEqual(shapes.filter(([, shape]) => shape === "bidi").map(([name]) => name), ["CallMedia"]);
+  assert.ok(shapes.some(([name, shape]) => name === "SendMedia" && shape === "client"));
+});
+
+test("every language's CallMedia snippet sends attach and a part, and reads replies", () => {
+  const reads = {
+    grpcurl: /cat\n\} \| grpcurl .* -d @ /,
+    python: /for reply in stub\.CallMedia\(frames\(outbox\)\)/,
+    go: /stream\.Recv\(\)/,
+    rust: /replies\.message\(\)\.await/,
+    js: /call\.on\("data"/,
+  };
+  const sendsPart = {
+    grpcurl: /"audio":"%s"/,
+    python: /CallMediaRequest\(audio=part\.read\(\)\)/,
+    go: /CallMediaRequest_Audio\{Audio: part\}/,
+    rust: /call_media_request::Part::Audio\(part\)/,
+    js: /call\.write\(\{ audio: fs\.readFileSync\(PART_FILE\) \}\)/,
+  };
+  for (const lang of Object.keys(reads)) {
+    const code = callMediaSnippet(lang);
+    assert.match(code, /attach/i, lang);
+    assert.match(code, reads[lang], `${lang} reads replies`);
+    assert.match(code, sendsPart[lang], `${lang} sends a part`);
+    assert.doesNotMatch(code, /CloseAndRecv|photo\.jpg/, `${lang} is not an upload`);
+  }
+});

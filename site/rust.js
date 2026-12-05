@@ -167,20 +167,44 @@
       return [`let mut stream = ${rpc}(request).await?.into_inner();`, ...(hook.setup || []),
         "while let Some(reply) = stream.message().await? {", ...each.map((l) => (l ? `${STEP}${l}` : l)), "}"];
     }
+    if (call.shape === "bidi") return rustBidi(call, rpc);
     return [...rustFrames(call), `let reply = ${rpc}(tokio_stream::iter(frames)).await?.into_inner();`,
       'println!("{reply:#?}");'];
+  }
+
+  /** `Some(pb::<message>::<Oneof>::<Member>(value))` for the bytes member of a streamed oneof. */
+  function bytesMember(call, value) {
+    const { message, oneof, chunk } = call.parts;
+    const variant = `${oneofModule(message.fullName)}::${S.upperCamel(oneof)}::${S.upperCamel(chunk.name)}`;
+    return `${ident(oneof)}: Some(${variant}(${value}))`;
+  }
+
+  function hasOtherFields(message) {
+    return message.fields.filter((f) => !f.oneof).length + message.oneofs.length > 1;
+  }
+
+  // The sender lives until the replies end, so the sending side stays open.
+  function rustBidi(call, rpc) {
+    const outer = rustPath(call.method.inputType);
+    const lines = [`let (outbox, frames) = tokio::sync::mpsc::channel::<${outer}>(16);`, "outbox.send(request).await?;"];
+    if (call.parts) {
+      const rest = hasOtherFields(call.parts.message) ? ", ..Default::default()" : "";
+      lines.push("// The whole file is one message.", "if std::path::Path::new(PART_FILE).exists() {",
+        `${STEP}let part = std::fs::read(PART_FILE)?;`,
+        `${STEP}outbox.send(${outer} { ${bytesMember(call, "part")}${rest} }).await?;`, "}");
+    }
+    return [...lines, "let frames = tokio_stream::wrappers::ReceiverStream::new(frames);",
+      `let mut replies = ${rpc}(frames).await?.into_inner();`, "// outbox.send(message) sends more on the open stream.",
+      "while let Some(reply) = replies.message().await? {", `${STEP}println!("{reply:#?}");`, "}", "drop(outbox);"];
   }
 
   function rustFrames(call) {
     const outer = rustPath(call.method.inputType);
     if (!call.parts) return [`let frames: Vec<${outer}> = vec![request];`];
-    const { message, oneof, chunk } = call.parts;
-    const variant = `${oneofModule(message.fullName)}::${S.upperCamel(oneof)}::${S.upperCamel(chunk.name)}`;
-    const others = message.fields.filter((f) => !f.oneof).length + message.oneofs.length > 1;
-    const rest = others ? [`${STEP}${STEP}..Default::default()`] : [];
+    const rest = hasOtherFields(call.parts.message) ? [`${STEP}${STEP}..Default::default()`] : [];
     return ["let media: Vec<u8> = std::fs::read(MEDIA_FILE)?;", `let mut frames: Vec<${outer}> = vec![request];`,
       `frames.extend(media.chunks(CHUNK_SIZE).map(|chunk| ${outer} {`,
-      `${STEP}${ident(oneof)}: Some(${variant}(chunk.to_vec())),`, ...rest, "}));"];
+      `${STEP}${bytesMember(call, "chunk.to_vec()")},`, ...rest, "}));"];
   }
 
   // The connector runs per connection, so it owns a copy of the resolved path.
@@ -202,6 +226,7 @@
     if (call.shape === "client" && call.parts) {
       consts.push(`const MEDIA_FILE: &str = "${S.mediaFileOf(call)}";`, `const CHUNK_SIZE: usize = ${S.CHUNK_SIZE};`);
     }
+    if (call.shape === "bidi" && call.parts) consts.push(`const PART_FILE: &str = ${rustString(S.partFileOf(call))};`);
     const request = messageLiteral(call.index, call.method.inputType, call.request, STEP, "request");
     const body = [...rustDial(dynamic), `let mut client = ${client}::new(channel${call.hook ? ".clone()" : ""});`, "",
       `let request = ${request.trimStart()};`, ...rustCall(call), "Ok(())"];

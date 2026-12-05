@@ -195,12 +195,28 @@ const WamuxSnippets = (() => {
     return call.mediaFile || MEDIA_FILE;
   }
 
+  /**
+   * The file a bidirectional call sends as one further message after the
+   * request, when it exists: `call.mediaFile`, else `<member>.bin` for the
+   * request oneof's bytes member. Unlike an upload it is never cut into
+   * chunks: each message of such a stream is a unit of its own.
+   */
+  function partFileOf(call) {
+    return call.mediaFile || `${snake(call.parts.chunk.name)}.bin`;
+  }
+
+  /** "bidi" streams both ways: its snippets send and read on the same open call. */
+  function shapeOf(method) {
+    if (method.clientStreaming) return method.serverStreaming ? "bidi" : "client";
+    return method.serverStreaming ? "server" : "unary";
+  }
+
   function callOf(index, service, method, request, socketPath) {
     checkMessage(index, method.inputType, request, method.inputType.split(".").pop());
     // "~" is a shell feature: write it as $HOME, which every generator resolves.
     const socket = socketPath.replace(/^~(?=\/)/, "$HOME");
     const input = messageOf(index, method.inputType);
-    const shape = method.clientStreaming ? "client" : method.serverStreaming ? "server" : "unary";
+    const shape = shapeOf(method);
     const parts = method.clientStreaming ? streamPartsOf(index, method.inputType) : null;
     return { index, service, method, input, request, socket, shape, parts };
   }
@@ -238,7 +254,7 @@ const WamuxSnippets = (() => {
   }
 
   const api = {
-    inSkeleton, isDynamicSocket, shellSocketLine, mediaFileOf, CHUNK_SIZE, BASE64_LINE, MEDIA_FILE, PROTO_DIR, GO_PACKAGE, DEFAULT_ACCOUNT, INT64_KINDS,
+    inSkeleton, isDynamicSocket, shellSocketLine, mediaFileOf, partFileOf, shapeOf, CHUNK_SIZE, BASE64_LINE, MEDIA_FILE, PROTO_DIR, GO_PACKAGE, DEFAULT_ACCOUNT, INT64_KINDS,
     indexSchema, messageOf, localPath, skeletonOf, defaultOf, checkMessage, enumValueOf, bytesOf,
     numberText, streamPartsOf, callOf, pretty, snake, upperCamel, goCamel, shellQuote, moduleOf, generate,
   };
