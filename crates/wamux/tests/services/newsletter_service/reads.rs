@@ -3,7 +3,7 @@
 
 use tonic::Code;
 use wamux::proto::v1 as pb;
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 
 use crate::common::mock_wire::{attr, operation, sent_iq};
 use crate::newsletter_service::captured::{

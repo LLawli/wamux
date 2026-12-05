@@ -26,7 +26,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use tonic::transport::Channel;
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use wamux::proto::v1 as pb;

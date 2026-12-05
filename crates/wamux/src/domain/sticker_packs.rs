@@ -80,8 +80,8 @@ fn sticker_pack_entry(sticker: &Sticker) -> pb::StickerPackEntry {
     }
 }
 
-/// An unknown number never reaches here: buffa's decoder leaves the field
-/// `None` when `from_i32` fails, so it relays UNSPECIFIED, and the number
+/// An unknown number never reaches here: the library's protobuf decoder leaves
+/// the field `None` when `from_i32` fails, so it relays UNSPECIFIED, and the number
 /// survives only in `raw_message`. The enum is `#[non_exhaustive]`, so a variant
 /// this build does not name relays as UNKNOWN. The match lives here because
 /// wacore does not re-export the waproto (#126).

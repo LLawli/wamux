@@ -23,8 +23,8 @@ use wacore_binary::builder::NodeBuilder;
 use wacore_binary::consts::{NOISE_PATTERN_XX, WA_CONN_HEADER};
 use wacore_noise::NoiseHandshake;
 use wacore_noise::test_util::build_cert_chain_bytes;
-use whatsapp_rust::buffa;
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf;
+use whatsapp_rust::protobuf::Message as _;
 use whatsapp_rust::waproto::whatsapp::{self as wa, HandshakeMessage};
 
 /// JID the mock pushes its post-login `<receipt>` from. Stable so tests can
@@ -323,7 +323,7 @@ async fn serve_connection(stream: TcpStream, counters: ConnCounters) -> anyhow::
     hello.r#static = Some(enc_static);
     hello.payload = Some(enc_cert);
     let mut server_hello = HandshakeMessage::default();
-    server_hello.server_hello = buffa::MessageField::some(hello);
+    server_hello.server_hello = protobuf::MessageField::some(hello);
     send_frame(&mut ws, &server_hello.encode_to_vec()).await?;
 
     // <- s, se  (ClientFinish: enc(client static), enc(payload))

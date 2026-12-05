@@ -10,7 +10,7 @@
 use tonic::Code;
 use wacore_binary::{Node, NodeContent};
 use wamux::proto::v1 as pb;
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::common::mock_wire::{attr, sent_message};

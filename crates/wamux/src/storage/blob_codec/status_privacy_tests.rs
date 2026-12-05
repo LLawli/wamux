@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use prost::Message as _;
 use wacore::store::device::status_privacy_serde;
-use whatsapp_rust::buffa::EnumValue;
+use whatsapp_rust::protobuf::EnumValue;
 use whatsapp_rust::waproto::whatsapp::sync_action_value::StatusPrivacyAction;
 use whatsapp_rust::waproto::whatsapp::sync_action_value::status_privacy_action::CustomList;
 

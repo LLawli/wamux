@@ -6,7 +6,7 @@
 use tonic::Code;
 use wacore::download::MediaType;
 use wamux::proto::v1 as pb;
-use whatsapp_rust::buffa::Enumeration;
+use whatsapp_rust::protobuf::Enumeration;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::common::mock_wire::{attr, sent_message};

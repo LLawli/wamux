@@ -6,7 +6,7 @@ use whatsapp_rust::waproto::whatsapp as wa;
 use wacore::types::events::{BatchOrigin, InboundMessage, MessageBatch};
 use wacore::types::message::MessageSource;
 use whatsapp_rust::Jid;
-use whatsapp_rust::buffa::MessageField;
+use whatsapp_rust::protobuf::MessageField;
 
 use crate::proto::v1::event_envelope::Event as PbEvent;
 

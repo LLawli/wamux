@@ -7,8 +7,8 @@
 
 use wacore_binary::Node;
 use wacore_binary::builder::NodeBuilder;
-use whatsapp_rust::buffa::Message as _;
-use whatsapp_rust::buffa::MessageField;
+use whatsapp_rust::protobuf::Message as _;
+use whatsapp_rust::protobuf::MessageField;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::common::mock_wire::assert_transcribes;

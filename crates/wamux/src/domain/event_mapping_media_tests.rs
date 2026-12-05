@@ -35,7 +35,7 @@ macro_rules! media_descriptor_test {
         fn $name() {
             let (media, caption) = mapped_media({
                 let mut proto = wa::Message::default();
-                proto.$field = whatsapp_rust::buffa::MessageField::some({
+                proto.$field = whatsapp_rust::protobuf::MessageField::some({
                     let mut proto = wa::message::$ty::default();
                     proto.mimetype = Some($mime.to_string());
                     proto.file_length = Some(2048);
@@ -78,7 +78,7 @@ media_descriptor_test!(
 fn media_descriptor_relays_key_material() {
     let (media, _) = mapped_media({
         let mut proto = wa::Message::default();
-        proto.image_message = whatsapp_rust::buffa::MessageField::some({
+        proto.image_message = whatsapp_rust::protobuf::MessageField::some({
             let mut proto = wa::message::ImageMessage::default();
             proto.media_key = Some(vec![1, 2, 3]);
             proto.file_enc_sha256 = Some(vec![4, 5]);
@@ -100,7 +100,7 @@ fn a_sticker_pack_maps_to_its_archive_and_summary() {
     use wa::message::StickerPackMessage;
     let out = super::tests::mapped_inbound({
         let mut proto = wa::Message::default();
-        proto.sticker_pack_message = whatsapp_rust::buffa::MessageField::some({
+        proto.sticker_pack_message = whatsapp_rust::protobuf::MessageField::some({
             let mut proto = StickerPackMessage::default();
             proto.name = Some("A pack".to_string());
             proto.caption = Some("for you".to_string());
@@ -128,7 +128,7 @@ fn a_sticker_pack_maps_to_its_archive_and_summary() {
 fn a_single_sticker_carries_no_pack_summary() {
     let out = super::tests::mapped_inbound({
         let mut proto = wa::Message::default();
-        proto.sticker_message = whatsapp_rust::buffa::MessageField::some({
+        proto.sticker_message = whatsapp_rust::protobuf::MessageField::some({
             let mut proto = wa::message::StickerMessage::default();
             proto.direct_path = Some("/v/t62.sticker".to_string());
             proto

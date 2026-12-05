@@ -10,6 +10,7 @@ use wacore::appstate::hash::HashState;
 use wacore::appstate::processor::AppStateMutationMAC;
 use wacore::store::error::Result;
 use wacore::store::traits::{AppStateSyncKey, AppSyncStore};
+use wacore::types::labels::LabelCommit;
 
 use super::exec::binds;
 use super::row_values::first_blob;
@@ -147,5 +148,22 @@ impl AppSyncStore for TursoBackend {
         let (conn, cipher) = (&self.conn, &self.cipher);
         let removed = removed_index_macs;
         app_sync_sql::commit_patch(conn, cipher, device_id, name, state, removed, added).await
+    }
+
+    // `label_commit` is dropped on purpose: a materialized label projection would
+    // be business state in a relay. With none, the trait's default
+    // `read_chat_labels` answers `Uninitialized`, and the client withholds a
+    // conflict baseline for labels only on `Partial` (`regular_labels_are_partial`),
+    // so ignoring them blocks no sync. For the same reason the trait's default
+    // `commit_patch_with_labels` and `set_version_with_labels` stay.
+    async fn commit_snapshot_with_labels(
+        &self,
+        name: &str,
+        state: HashState,
+        mutation_macs: &[AppStateMutationMAC],
+        _label_commit: Option<LabelCommit<'_>>,
+    ) -> Result<()> {
+        let (conn, cipher, device_id) = (&self.conn, &self.cipher, self.device_id);
+        app_sync_sql::commit_snapshot(conn, cipher, device_id, name, state, mutation_macs).await
     }
 }

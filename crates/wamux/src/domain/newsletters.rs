@@ -257,7 +257,7 @@ fn row_to_inbound(row: &NewsletterMessage, chat: &Jid) -> pb::InboundMessage {
         raw_message: row
             .message
             .as_ref()
-            .map(whatsapp_rust::buffa::Message::encode_to_vec)
+            .map(whatsapp_rust::protobuf::Message::encode_to_vec)
             .unwrap_or_default(),
         ..Default::default()
     };

@@ -4,7 +4,7 @@
 //! `raw_message` keeps the payload whole, wrappers included.
 
 use super::*;
-use whatsapp_rust::buffa::MessageField;
+use whatsapp_rust::protobuf::MessageField;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 const CHAT: &str = "120363041234567281@g.us";

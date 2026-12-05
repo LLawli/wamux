@@ -13,7 +13,7 @@ use std::path::Path;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use whatsapp_rust::buffa::{Enumeration as _, Message as _};
+use whatsapp_rust::protobuf::{Enumeration as _, Message as _};
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use wamux::proto::v1 as pb;

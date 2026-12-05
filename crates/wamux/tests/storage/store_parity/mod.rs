@@ -1,8 +1,9 @@
 //! Engine parity for every method the two stores implement (#60).
 //!
-//! The SQL family implements 81 methods of the wacore traits on both engines
+//! The SQL family implements 82 methods of the wacore traits on both engines
 //! (59 until #93 overrode four wrong defaults, 63 until #104 overrode the
-//! throughput ones). This is the
+//! throughput ones; #303 added the
+//! required snapshot commit). This is the
 //! crypto-critical state of every account, and #65 is about to rewrite all of
 //! it: these tests are the safety net that rewrite runs
 //! against. A divergence in sender keys, base keys or tc-tokens would otherwise

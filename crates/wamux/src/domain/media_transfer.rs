@@ -2,8 +2,8 @@
 
 use wacore::download::MediaType;
 use wamux_types::{DownloadableMedia, Jid, MediaKind, OutgoingMedia};
-use whatsapp_rust::buffa;
 use whatsapp_rust::download::{DownloadLimits, DownloadParams};
+use whatsapp_rust::protobuf;
 use whatsapp_rust::upload::UploadResponse;
 use whatsapp_rust::waproto::whatsapp as wa;
 use whatsapp_rust::waproto::whatsapp::message::{
@@ -152,29 +152,30 @@ pub(crate) fn build_media_message(
     match kind {
         MediaKind::Image => {
             message.image_message =
-                buffa::MessageField::some(image_submessage(header, up, context));
+                protobuf::MessageField::some(image_submessage(header, up, context));
         }
         // PTV (video note, the round "instant video") is the SAME VideoMessage
         // wire shape, just carried in a different Message slot. The edge sets
         // header.ptv; the core only relays it into ptv_message vs video_message.
         MediaKind::Video if header.ptv => {
-            message.ptv_message = buffa::MessageField::some(video_submessage(header, up, context));
+            message.ptv_message =
+                protobuf::MessageField::some(video_submessage(header, up, context));
         }
         MediaKind::Video => {
             message.video_message =
-                buffa::MessageField::some(video_submessage(header, up, context));
+                protobuf::MessageField::some(video_submessage(header, up, context));
         }
         MediaKind::Audio => {
             message.audio_message =
-                buffa::MessageField::some(audio_submessage(header, up, context));
+                protobuf::MessageField::some(audio_submessage(header, up, context));
         }
         MediaKind::Document => {
             message.document_message =
-                buffa::MessageField::some(document_submessage(header, up, context));
+                protobuf::MessageField::some(document_submessage(header, up, context));
         }
         MediaKind::Sticker => {
             message.sticker_message =
-                buffa::MessageField::some(sticker_submessage(header, up, context));
+                protobuf::MessageField::some(sticker_submessage(header, up, context));
         }
         MediaKind::StickerPack | MediaKind::StickerPackThumbnail => {
             return Err(kind.refused_as_sendable());
@@ -198,16 +199,16 @@ pub(crate) fn build_sound_sticker_message(
         header, clip,
     )?)));
     let mut inner = wa::Message::default();
-    inner.sticker_message = buffa::MessageField::some(sticker);
+    inner.sticker_message = protobuf::MessageField::some(sticker);
     let mut wrapper = wa::message::FutureProofMessage::default();
-    wrapper.message = buffa::MessageField::some(inner);
+    wrapper.message = protobuf::MessageField::some(inner);
     let mut message = wa::Message::default();
-    message.audio_sticker_message = buffa::MessageField::some(wrapper);
+    message.audio_sticker_message = protobuf::MessageField::some(wrapper);
     Ok(message)
 }
 
 /// The five wa media sub-messages duplicate the exact same upload/mime/context
-/// field names, but the protobuf generator (buffa since 0.7) emits no shared
+/// field names, but the library's protobuf generator emits no shared
 /// trait to abstract over them, so this macro expands the shared field
 /// assignments and each builder states only its type-specific fields. The
 /// structs are `#[non_exhaustive]`, so they are assigned on a default.
@@ -236,7 +237,7 @@ macro_rules! submessage_with_upload {
 fn video_submessage(
     header: &OutgoingMedia,
     up: MediaUpload,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::message::VideoMessage {
     submessage_with_upload!(
         VideoMessage {
@@ -256,7 +257,7 @@ fn video_submessage(
 fn audio_submessage(
     header: &OutgoingMedia,
     up: MediaUpload,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::message::AudioMessage {
     submessage_with_upload!(
         AudioMessage {
@@ -278,7 +279,7 @@ fn audio_submessage(
 fn document_submessage(
     header: &OutgoingMedia,
     up: MediaUpload,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::message::DocumentMessage {
     submessage_with_upload!(
         DocumentMessage {
@@ -294,7 +295,7 @@ fn document_submessage(
 fn sticker_submessage(
     header: &OutgoingMedia,
     up: MediaUpload,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::message::StickerMessage {
     submessage_with_upload!(StickerMessage {}, header, up, context)
 }
@@ -315,14 +316,14 @@ fn clip_submessage(header: &OutgoingMedia, clip: MediaUpload) -> Result<AudioMes
         },
         clip_header,
         clip,
-        buffa::MessageField::none()
+        protobuf::MessageField::none()
     ))
 }
 
 fn image_submessage(
     header: &OutgoingMedia,
     up: MediaUpload,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::message::ImageMessage {
     submessage_with_upload!(
         ImageMessage {
