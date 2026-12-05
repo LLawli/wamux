@@ -162,7 +162,7 @@ fn video_state(
     }
 }
 
-fn screen_share_payload(share: &ScreenShare) -> pb::CallScreenShare {
+pub(super) fn screen_share_payload(share: &ScreenShare) -> pb::CallScreenShare {
     pb::CallScreenShare {
         state: screen_share_state_of(share.state) as i32,
         version: share.version,
@@ -170,7 +170,7 @@ fn screen_share_payload(share: &ScreenShare) -> pb::CallScreenShare {
     }
 }
 
-fn group_update(update: &GroupCallUpdate) -> pb::GroupCallUpdate {
+pub(super) fn group_update(update: &GroupCallUpdate) -> pb::GroupCallUpdate {
     pb::GroupCallUpdate {
         call_id: update.call_id.clone(),
         call_creator: relay_lib_jid(&update.call_creator),
@@ -248,7 +248,7 @@ fn enc_rekey(rekey: &GroupCallEncRekey) -> pb::GroupCallEncRekey {
     }
 }
 
-fn waiting_room(room: &WaitingRoom) -> pb::CallWaitingRoom {
+pub(super) fn waiting_room(room: &WaitingRoom) -> pb::CallWaitingRoom {
     pb::CallWaitingRoom {
         call_id: room.call_id.clone(),
         call_creator: relay_lib_jid(&room.call_creator),

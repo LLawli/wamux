@@ -7,6 +7,7 @@
 
 pub mod account_service;
 pub mod admin_service;
+mod call_media_stream;
 pub mod call_service;
 pub mod contact_service;
 pub mod event_service;

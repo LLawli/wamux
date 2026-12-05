@@ -43,6 +43,11 @@ pub enum WamuxError {
     #[error("already exists: {0}")]
     AlreadyExists(String),
 
+    /// A newer caller took over what this one held, a `CallMedia` stream's
+    /// call (#304). The message relays as written.
+    #[error("aborted: {0}")]
+    Aborted(String),
+
     /// The peer's `SO_PEERCRED` is in neither allowlist (#77); `None` when the
     /// kernel gave no credentials.
     #[error("peer not allowed: uid={uid:?}, gid={gid:?}")]
@@ -106,6 +111,10 @@ impl From<WamuxError> for tonic::Status {
             WamuxError::AlreadyExists(message) => {
                 tracing::debug!(reason = %message, "already exists");
                 Status::already_exists(message.clone())
+            }
+            WamuxError::Aborted(message) => {
+                tracing::debug!(reason = %message, "aborted");
+                Status::aborted(message.clone())
             }
             WamuxError::PeerNotAllowed { uid, gid } => {
                 // The uid and gid go to the log only: the client already knows

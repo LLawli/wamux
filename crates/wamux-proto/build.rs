@@ -14,6 +14,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "proto/group_update.proto",
         "proto/app_state.proto",
         "proto/call.proto",
+        "proto/call_media.proto",
         "proto/groups.proto",
         "proto/contacts.proto",
         "proto/newsletter_tallies.proto",

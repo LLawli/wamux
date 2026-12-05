@@ -27,6 +27,7 @@ use futures::FutureExt;
 use tokio::sync::{mpsc, oneshot, watch};
 use wacore::types::events::Event;
 
+use super::account_calls::AccountCalls;
 use super::event_bridge::{self, EventCtx};
 use crate::proto::v1::ConnectionState;
 use crate::proto::v1::event_envelope::Event as WireEvent;
@@ -53,6 +54,7 @@ impl Job {
 pub struct EventPublisher {
     queue: mpsc::UnboundedSender<Job>,
     state_tx: Arc<watch::Sender<ConnectionState>>,
+    calls: Arc<AccountCalls>,
 }
 
 impl EventPublisher {
@@ -61,7 +63,16 @@ impl EventPublisher {
     pub fn spawn(ctx: EventCtx, state_tx: Arc<watch::Sender<ConnectionState>>) -> Self {
         let (queue, jobs) = mpsc::unbounded_channel();
         tokio::spawn(drain(ctx, jobs));
-        Self { queue, state_tx }
+        Self {
+            queue,
+            state_tx,
+            calls: Arc::default(),
+        }
+    }
+
+    /// The calls this account's events feed.
+    pub fn calls(&self) -> Arc<AccountCalls> {
+        self.calls.clone()
     }
 
     /// The library path: apply the connection state, enqueue the event and
@@ -74,6 +85,9 @@ impl EventPublisher {
     /// inline handler still never waits.
     pub fn publish_lib(&self, event: Arc<Event>) {
         event_bridge::update_state(&self.state_tx, &event);
+        // Before the queue, like the state: an offer is answerable by the time
+        // any subscriber reads it (#304).
+        self.calls.observe(&event);
         // While any clone exists the receiver lives, so a send fails only if
         // the task died some other way (the runtime shutting down). Nothing
         // can be published then, and there is nobody to tell.

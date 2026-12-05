@@ -11,6 +11,7 @@ use uuid::Uuid;
 use whatsapp_rust::Client;
 use whatsapp_rust::pair_code::PairCodeOptions;
 
+use super::account_calls::AccountCalls;
 use super::event_bridge::EventCtx;
 use super::event_publisher::EventPublisher;
 use super::event_ring::EventRing;
@@ -97,6 +98,8 @@ pub struct AccountHandle {
     /// The one writer of this account's events (#213): every publish, from
     /// the library or the send echo, goes through it.
     pub publisher: EventPublisher,
+    /// Ringing offers and answered calls (#304).
+    pub calls: Arc<AccountCalls>,
     /// Grace period for `stop` before falling back to a hard abort of the supervisor.
     graceful_stop_timeout: Duration,
     client: RwLock<Option<Arc<Client>>>,
@@ -136,6 +139,7 @@ impl AccountHandle {
             state_tx,
             state_rx,
             seq,
+            calls: publisher.calls(),
             publisher,
             graceful_stop_timeout,
             client: RwLock::new(None),
@@ -191,6 +195,8 @@ impl AccountHandle {
     /// budget slot and, once `on_bot_exited` finally ran, clearing the slot of a
     /// newer connect (#252). Dropping the supervisor's `BotHandle` aborts the bot.
     pub async fn stop(&self) {
+        // Calls first: once the client shuts down the peer cannot be told.
+        self.end_calls().await;
         let client = self.client().await;
         let supervisor = self.running.lock().await.take().map(|r| r.supervisor);
 
@@ -206,6 +212,11 @@ impl AccountHandle {
         if !self.is_terminal_state() {
             let _ = self.state_tx.send(ConnectionState::Disconnected);
         }
+    }
+
+    /// Hang up every call of the account, within the graceful stop bound.
+    pub async fn end_calls(&self) {
+        self.calls.end_all(self.graceful_stop_timeout).await;
     }
 
     /// Waits `graceful_stop_timeout` for the supervisor, then aborts it and

@@ -330,8 +330,7 @@ enum MissedCallReason {
   MISSED_CALL_REASON_UNSPECIFIED = 0;
   MISSED_CALL_REASON_UNKNOWN = 1;
   MISSED_CALL_REASON_OFFLINE = 2;  // an offer replayed from the offline queue
-  // A terminate for a call never answered. Needs the library's `voip-control`
-  // feature, which this build does not enable.
+  // A terminate for a call never answered.
   MISSED_CALL_REASON_REMOTE = 3;
 }
 
@@ -344,14 +343,4 @@ message RejectCallRequest {
   string call_id = 2;
   Jid peer = 3;
   Jid call_creator = 4;
-}
-
-// Call control that needs no media stack. Placing and answering a call do, and
-// stay out of the core.
-service CallService {
-  // Sends one `<call><reject/></call>` stanza. The server answers nothing, so
-  // success means the stanza went out, not that the caller saw the decline:
-  // the `CallEvent` stream shows how the call ended. Whether and when to
-  // reject is the edge's policy.
-  rpc RejectCall(RejectCallRequest) returns (Empty);
 }
