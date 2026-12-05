@@ -12,6 +12,40 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ## [Unreleased]
 
+### Added
+
+- **Answer incoming calls and relay their media** (#304), 1:1 and group
+  invitations, audio and H.264 video. `CallService/AcceptCall` answers a
+  ringing offer; the bidirectional `CallService/CallMedia` carries audio
+  packets (16 kHz, 60 ms) and H.264 Annex-B access units verbatim in both
+  directions, every media event of the library, typed, and the commands to
+  add, accept and stop video and to ask for a keyframe;
+  `CallService/EndCall` hangs up. One stream holds a call at a time (a newer
+  one takes it over, the older ends `ABORTED`), and a call whose stream drops
+  is kept for the `reconnect_grace_seconds` the client states in `AcceptCall`.
+  The core links no codec, keeps ringing offers in memory only, and drops
+  media a stream is not there to take. Placing calls is still not offered.
+  Answered calls need outbound UDP to WhatsApp's relays
+  ([DEPLOYMENT.md](docs/DEPLOYMENT.md#calls-and-outbound-udp-304)).
+  Additive: no client breaks. The RPCs moved from `call.proto` to
+  `call_media.proto`, which changes the file to name with `grpcurl -proto`,
+  not the service. The [client page](https://llawli.github.io/wamux/) renders
+  `CallMedia`, the contract's first bidirectional RPC, as a call that sends and
+  reads on the same stream in every language.
+- **Group calls** (#304): the shape of the audio a client sends depends on the
+  call, and `CallAttached.audio_format` names it: standard Opus on a 1:1 call,
+  CELT Opus in MLow's framing on a group call (the client rewrites the packet
+  header). The phones of a group call send MLow, tagged per frame. A group
+  invitation that carries no relay is accepted ahead of the media answer.
+  Known issues: in a group call sometimes only one participant hears the
+  account's media (#306), and an answer can time out when a relay endpoint
+  arrives with `xtoken_id`, which the library cannot parse yet (#307).
+- **`missed` events for calls that ended unanswered** (#304): with the
+  library's call control now enabled, a `CallEvent` with the `missed` action
+  and reason `MISSED_CALL_REASON_REMOTE` also arrives when a ringing call ends
+  before anyone answers it, and a call answered or declined on another device
+  surfaces as a `raw` event of kind `CallEndedElsewhere`.
+
 ### Changed
 
 - **whatsapp-rust v0.8.0** (`f326af66`, #303), still pinned by git `rev`. No
