@@ -90,6 +90,7 @@ uuid.workspace = true
 serde = { version = "1", features = ["derive"] }
 figment = { version = "0.10", features = ["toml", "env"] }
 dashmap = "6"
+async-channel.workspace = true
 bytes.workspace = true
 # Reads a store written before #31 (bincode-standard blobs) so
 # storage::bincode_upgrade can convert it to protobuf. 0.2.x is the last line
