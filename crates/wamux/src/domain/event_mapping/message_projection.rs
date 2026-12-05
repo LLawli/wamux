@@ -8,7 +8,7 @@ use std::sync::Arc;
 use wacore::proto_helpers::MessageExt as _;
 use wacore::types::message::MessageInfo;
 use wamux_types::{MediaKind, relay_jid, relay_optional_lib_jid};
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::domain::sticker_packs;

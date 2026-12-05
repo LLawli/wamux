@@ -5,7 +5,7 @@ use wacore::types::events::{
     DisableLinkPreviewsUpdate, StatusPrivacyUpdate, UnarchiveChatsSettingUpdate,
 };
 use wamux_types::relay_jid;
-use whatsapp_rust::buffa::EnumValue;
+use whatsapp_rust::protobuf::EnumValue;
 use whatsapp_rust::waproto::whatsapp::sync_action_value::StatusPrivacyAction;
 use whatsapp_rust::waproto::whatsapp::sync_action_value::status_privacy_action::{
     CustomList, StatusDistributionMode,

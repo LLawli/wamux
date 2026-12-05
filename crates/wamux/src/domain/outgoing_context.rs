@@ -5,7 +5,7 @@
 //! that drift apart (a media path that drops the quote or the mentions).
 
 use wamux_types::{OutgoingContext, QuotedRef, WamuxError};
-use whatsapp_rust::buffa::{Message as _, MessageField};
+use whatsapp_rust::protobuf::{Message as _, MessageField};
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use crate::domain::wire_defaults::nonzero_u32;
@@ -14,8 +14,8 @@ use crate::domain::wire_defaults::nonzero_u32;
 /// proto3 default: a present-but-empty ContextInfo is a wire shape regular
 /// clients never produce, so "nothing to relay" must stay the absent field.
 ///
-/// Returns buffa's `MessageField` (waproto's sub-message slot since 0.7) rather
-/// than `Option<Box<_>>`, so every caller can drop it straight into the message
+/// Returns the protobuf runtime's `MessageField` (waproto's sub-message slot)
+/// rather than `Option<Box<_>>`, so every caller can drop it straight into the message
 /// literal without a conversion at each site.
 pub(crate) fn outgoing_context(
     context: &OutgoingContext,

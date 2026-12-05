@@ -12,6 +12,15 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ## [Unreleased]
 
+### Changed
+
+- **whatsapp-rust v0.8.0** (`f326af66`, #303), still pinned by git `rev`. No
+  proto change.
+- **An app-state snapshot is committed in one transaction** (#303), on every
+  engine: the collection's old mutation MACs, the new ones and its version
+  become visible together, so a crash cannot leave a new version over stale
+  MACs. The library's chat-label projection is not stored.
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

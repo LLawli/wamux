@@ -72,28 +72,28 @@ turso = { version = "=0.8.4", default-features = false }
 
 # whatsapp-rust stack (Postgres backend => drop the default `sqlite-storage`).
 #
-# Pinned to git `main` by SHA (#30): crates.io is still on 0.7.0 and the fixes
-# this project waits on (#15) are only on main. EVERY crate of the family moves
-# together: main still declares version 0.7.0, so a crates-io 0.7.0 left behind
-# resolves next to the git one and fails as `expected Jid, found Jid`. Always a
-# `rev`, never a branch. (`[patch.crates-io]` was ruled out while the one-shot
-# migrations pinned a crates.io `wacore` next to the git one; #31 deleted them,
-# so that reason is gone.)
+# Pinned to git by SHA (#30). This rev is the v0.8.0 tag, the commit crates.io's
+# 0.8.0 was published from; the pin stays a git `rev` by decision (#303). EVERY
+# crate of the family moves together: a crates-io copy left behind resolves next
+# to the git one, even at the same version, and fails as `expected Jid, found
+# Jid`. Always a `rev`, never a branch. (`[patch.crates-io]` was ruled out while
+# the one-shot migrations pinned a crates.io `wacore` next to the git one; #31
+# deleted them, so that reason is gone.)
 #
 # `simd` is gone: upstream removed it after measuring what it was worth (#1262).
-wacore = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "c03cb783aba8938f64e0246e63c5c6873d0ed9ed" }
-whatsapp-rust = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "c03cb783aba8938f64e0246e63c5c6873d0ed9ed", default-features = false, features = [
+wacore = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa" }
+whatsapp-rust = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa", default-features = false, features = [
     "tokio-transport",
     "tokio-runtime",
     "ureq-client",
     "tokio-native",
     "signal",
 ] }
-whatsapp-rust-tokio-transport = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "c03cb783aba8938f64e0246e63c5c6873d0ed9ed" }
-whatsapp-rust-ureq-http-client = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "c03cb783aba8938f64e0246e63c5c6873d0ed9ed" }
+whatsapp-rust-tokio-transport = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa" }
+whatsapp-rust-ureq-http-client = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa" }
 # Stress harness only; the members opt in with `optional = true`.
-wacore-noise = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "c03cb783aba8938f64e0246e63c5c6873d0ed9ed", default-features = false }
-wacore-binary = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "c03cb783aba8938f64e0246e63c5c6873d0ed9ed", default-features = false }
+wacore-noise = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa", default-features = false }
+wacore-binary = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa", default-features = false }
 
 # File:line in backtraces and panics stays; what goes is variable inspection in a
 # debugger (run with CARGO_PROFILE_DEV_DEBUG=2 when you need it). Measured on a

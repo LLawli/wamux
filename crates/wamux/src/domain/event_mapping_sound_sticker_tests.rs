@@ -2,7 +2,7 @@
 //! `sticker_audio` describes the clip, which DownloadMedia fetches as audio.
 
 use super::*;
-use whatsapp_rust::buffa::MessageField;
+use whatsapp_rust::protobuf::MessageField;
 use whatsapp_rust::waproto::whatsapp as wa;
 use whatsapp_rust::waproto::whatsapp::message::sticker_message::Audio;
 

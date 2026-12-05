@@ -23,7 +23,7 @@
 //! proto alone, and it is the one to distrust if a native flow misbehaves.
 
 use wamux_types::{InteractiveReply, Jid, OutgoingContext, ReplyChoice};
-use whatsapp_rust::buffa;
+use whatsapp_rust::protobuf;
 use whatsapp_rust::waproto::whatsapp as wa;
 use whatsapp_rust::{Client, SendResult};
 
@@ -82,7 +82,7 @@ pub(crate) fn build_interactive_reply(reply: &InteractiveReply) -> Result<wa::Me
 /// checked when the request is parsed (`InteractiveReply::try_from`, #115).
 fn reply_context(
     reply: &InteractiveReply,
-) -> Result<buffa::MessageField<wa::ContextInfo>, WamuxError> {
+) -> Result<protobuf::MessageField<wa::ContextInfo>, WamuxError> {
     let quote_only = OutgoingContext {
         quote: Some(reply.quote.clone()),
         ..Default::default()
@@ -90,7 +90,7 @@ fn reply_context(
     let context = outgoing_context(&quote_only)?
         .into_option()
         .ok_or_else(|| WamuxError::InvalidArgument("quote built no context".to_string()))?;
-    Ok(buffa::MessageField::some(context))
+    Ok(protobuf::MessageField::some(context))
 }
 
 /// `type = DISPLAY_TEXT` is set here, not relayed: 5 of 5 captured replies
@@ -98,7 +98,7 @@ fn reply_context(
 fn build_button_reply(
     selected_id: &str,
     display_text: &str,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::Message {
     use wa::message::buttons_response_message::{Response, Type};
     // waproto's structs are `#[non_exhaustive]`: built by assigning fields on a
@@ -109,7 +109,7 @@ fn build_button_reply(
     reply.context_info = context;
     reply.r#type = Some(Type::DisplayText);
     let mut message = wa::Message::default();
-    message.buttons_response_message = buffa::MessageField::some(reply);
+    message.buttons_response_message = protobuf::MessageField::some(reply);
     message
 }
 
@@ -119,7 +119,7 @@ fn build_list_reply(
     selected_row_id: &str,
     title: &str,
     description: &str,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::Message {
     use wa::message::list_response_message::{ListType, SingleSelectReply};
     let mut selected = SingleSelectReply::default();
@@ -127,11 +127,11 @@ fn build_list_reply(
     let mut reply = wa::message::ListResponseMessage::default();
     reply.title = nonempty_string(title);
     reply.list_type = Some(ListType::SingleSelect);
-    reply.single_select_reply = buffa::MessageField::some(selected);
+    reply.single_select_reply = protobuf::MessageField::some(selected);
     reply.context_info = context;
     reply.description = nonempty_string(description);
     let mut message = wa::Message::default();
-    message.list_response_message = buffa::MessageField::some(reply);
+    message.list_response_message = protobuf::MessageField::some(reply);
     message
 }
 
@@ -143,7 +143,7 @@ fn build_template_reply(
     selected_id: &str,
     display_text: &str,
     selected_index: u32,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::Message {
     let mut reply = wa::message::TemplateButtonReplyMessage::default();
     reply.selected_id = nonempty_string(selected_id);
@@ -151,7 +151,7 @@ fn build_template_reply(
     reply.context_info = context;
     reply.selected_index = Some(selected_index);
     let mut message = wa::Message::default();
-    message.template_button_reply_message = buffa::MessageField::some(reply);
+    message.template_button_reply_message = protobuf::MessageField::some(reply);
     message
 }
 
@@ -162,7 +162,7 @@ fn build_native_flow_reply(
     params_json: &str,
     body_text: &str,
     version: i32,
-    context: buffa::MessageField<wa::ContextInfo>,
+    context: protobuf::MessageField<wa::ContextInfo>,
 ) -> wa::Message {
     use wa::message::interactive_response_message::{
         Body, InteractiveResponseMessage as Which, NativeFlowResponseMessage,
@@ -174,11 +174,11 @@ fn build_native_flow_reply(
     flow.params_json = nonempty_string(params_json);
     flow.version = nonzero_i32(version);
     let mut reply = wa::message::InteractiveResponseMessage::default();
-    reply.body = buffa::MessageField::some(body);
+    reply.body = protobuf::MessageField::some(body);
     reply.context_info = context;
     reply.interactive_response_message = Some(Which::NativeFlowResponseMessage(Box::new(flow)));
     let mut message = wa::Message::default();
-    message.interactive_response_message = buffa::MessageField::some(reply);
+    message.interactive_response_message = protobuf::MessageField::some(reply);
     message
 }
 

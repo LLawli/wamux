@@ -3,7 +3,7 @@
 //! verbatim; the edge supplies the vCard / poll text, the core encodes nothing.
 
 use wamux_types::{ContactCard, Jid, NewPoll, OutgoingContext};
-use whatsapp_rust::buffa;
+use whatsapp_rust::protobuf;
 use whatsapp_rust::wacore_binary::JidExt;
 use whatsapp_rust::waproto::whatsapp as wa;
 use whatsapp_rust::{Client, SendResult};
@@ -40,7 +40,7 @@ pub(crate) fn build_contact_message(card: &ContactCard) -> Result<wa::Message, W
     contact.vcard = nonempty_string(&card.vcard);
     contact.context_info = outgoing_context(&context)?;
     let mut message = wa::Message::default();
-    message.contact_message = buffa::MessageField::some(contact);
+    message.contact_message = protobuf::MessageField::some(contact);
     Ok(message)
 }
 

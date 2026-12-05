@@ -10,7 +10,7 @@ use wamux_types::event_enums::{
     ban_reason_of, chat_state_of, logout_reason_of, receipt_type_of, unavailable_reason_of,
 };
 use wamux_types::{relay_jid, relay_lib_jid, relay_optional_lib_jid};
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 
 use crate::domain::account_setting_update::{
     link_previews_update_of, status_privacy_update_of, unarchive_chats_update_of,

@@ -232,8 +232,8 @@ are noted here.
 
 ## Notable constraints / gotchas
 - One prost only: tonic codegen uses **prost 0.14** through `tonic-prost-build` (#61).
-  waproto dropped prost for `buffa` in whatsapp-rust 0.7, so a `wa::Message` encodes
-  through `whatsapp_rust::buffa::Message`, not a second prost.
+  waproto does not use prost: it carries its own protobuf runtime, so a `wa::Message`
+  encodes through `whatsapp_rust::protobuf::Message`, not a second prost.
 - Some library queries (`is_on_whatsapp`, `get_user_info`, participating groups)
   return **non-Send** futures (HRTB). They are driven on a blocking thread with the
   daemon's own runtime handle (`Handle::block_on` inside `spawn_blocking`,

@@ -3,7 +3,7 @@
 use super::*;
 use whatsapp_rust::waproto::whatsapp as wa;
 
-use whatsapp_rust::buffa::MessageField;
+use whatsapp_rust::protobuf::MessageField;
 
 use super::tests::{sent_key, wire};
 
@@ -64,7 +64,7 @@ fn an_echo_carries_the_bytes_that_went_out() {
 fn a_sent_image_echoes_its_descriptor_and_caption() {
     let msg = {
         let mut proto = wa::Message::default();
-        proto.image_message = whatsapp_rust::buffa::MessageField::some({
+        proto.image_message = whatsapp_rust::protobuf::MessageField::some({
             let mut proto = wa::message::ImageMessage::default();
             proto.mimetype = Some("image/jpeg".to_string());
             proto.direct_path = Some("/v/t62.sent".to_string());

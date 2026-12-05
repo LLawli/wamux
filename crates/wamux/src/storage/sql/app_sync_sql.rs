@@ -12,7 +12,7 @@ use crate::storage::batch_chunks::padded_chunks;
 use crate::storage::blob_cipher::{BlobCipher, joined_row};
 use crate::storage::blob_codec::encode_hash_state;
 use crate::storage::statements::app_sync::{
-    DELETE_MUTATION_MAC, PUT_MUTATION_MAC, SELECT_MUTATION_MACS, SET_VERSION,
+    CLEAR_MUTATION_MACS, DELETE_MUTATION_MAC, PUT_MUTATION_MAC, SELECT_MUTATION_MACS, SET_VERSION,
 };
 
 // `mut tx: &mut SqlTx`: `execute_sql!(in tx, ..)` takes `&mut tx`, so the binding itself is mut.
@@ -58,18 +58,48 @@ pub(super) async fn commit_patch(
     added: &[AppStateMutationMAC],
 ) -> Result<()> {
     let version = state.version;
-    let data = cipher.seal_at(
-        device_id,
-        "app_state_versions",
-        "state_data",
-        name.as_bytes(),
-        &encode_hash_state(&state),
-    )?;
+    let data = seal_version_state(cipher, device_id, name, &state)?;
     let mut tx = SqlTx::begin(pool).await?;
     execute_sql!(in tx, SET_VERSION, name, &data, device_id)?;
     delete_macs_in(&mut tx, device_id, name, removed_index_macs).await?;
     put_macs_in(&mut tx, cipher, device_id, name, version, added).await?;
     tx.commit().await
+}
+
+/// A snapshot replaces one collection's baseline: its old MACs go, the new ones
+/// and the version land in ONE transaction. A crash between separate writes would
+/// leave the new version over stale MACs, and the next patch's ltHash would be
+/// computed from the wrong set.
+pub(super) async fn commit_snapshot(
+    pool: &SqlPool,
+    cipher: &BlobCipher,
+    device_id: i32,
+    name: &str,
+    state: HashState,
+    mutation_macs: &[AppStateMutationMAC],
+) -> Result<()> {
+    let version = state.version;
+    let data = seal_version_state(cipher, device_id, name, &state)?;
+    let mut tx = SqlTx::begin(pool).await?;
+    execute_sql!(in tx, CLEAR_MUTATION_MACS, name, device_id)?;
+    put_macs_in(&mut tx, cipher, device_id, name, version, mutation_macs).await?;
+    execute_sql!(in tx, SET_VERSION, name, &data, device_id)?;
+    tx.commit().await
+}
+
+fn seal_version_state(
+    cipher: &BlobCipher,
+    device_id: i32,
+    name: &str,
+    state: &HashState,
+) -> Result<Vec<u8>> {
+    cipher.seal_at(
+        device_id,
+        "app_state_versions",
+        "state_data",
+        name.as_bytes(),
+        &encode_hash_state(state),
+    )
 }
 
 /// Only the asked collection and account; absent MACs are left out.

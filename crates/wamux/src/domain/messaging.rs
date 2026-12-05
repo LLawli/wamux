@@ -7,7 +7,7 @@ use wacore::send::RecipientFanout;
 use wamux_types::{
     Jid, LinkPreview, MessageTarget, OutgoingContext, OutgoingText, PresenceState, relay_lib_jid,
 };
-use whatsapp_rust::buffa::{Enumeration, MessageField};
+use whatsapp_rust::protobuf::{Enumeration, MessageField};
 use whatsapp_rust::wacore_binary::JidExt;
 use whatsapp_rust::waproto::whatsapp as wa;
 use whatsapp_rust::waproto::whatsapp::message::extended_text_message::PreviewType;

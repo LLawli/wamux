@@ -3,7 +3,7 @@
 //! no shape) live in `wamux-types` (`messaging/rich_tests.rs`).
 
 use wamux_types::{InteractiveReply, Jid, MessageId, QuotedRef, ReplyChoice};
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use super::build_interactive_reply;

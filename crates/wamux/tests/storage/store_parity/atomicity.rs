@@ -16,6 +16,8 @@ use wamux::storage::sql::{SqlPool, SqlStore};
 
 use crate::common;
 
+mod snapshot;
+
 const IN: &str = "reject-in.0";
 const DEL: &str = "reject-del.0";
 const PREKEY_IN: u32 = 4242;

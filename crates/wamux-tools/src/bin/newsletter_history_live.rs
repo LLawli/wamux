@@ -39,7 +39,7 @@ use wamux::proto::v1::newsletter_service_client::NewsletterServiceClient;
 use wamux_tools::live_env::{account_ref_from, process_env, socket_path_from};
 use wamux_tools::report::Report;
 use wamux_tools::socket_client::{account_ref, connect_uds, wait_connected};
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 #[tokio::main]

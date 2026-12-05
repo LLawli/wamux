@@ -9,6 +9,7 @@ use wacore::appstate::hash::HashState;
 use wacore::appstate::processor::AppStateMutationMAC;
 use wacore::store::error::Result;
 use wacore::store::traits::{AppStateSyncKey, AppSyncStore};
+use wacore::types::labels::LabelCommit;
 
 use super::app_sync_sql;
 use super::{SqlBackend, SqlTx};
@@ -152,6 +153,30 @@ impl AppSyncStore for SqlBackend {
             state,
             removed_index_macs,
             added,
+        )
+        .await
+    }
+
+    // `label_commit` is dropped on purpose: a materialized label projection would
+    // be business state in a relay. With none, the trait's default
+    // `read_chat_labels` answers `Uninitialized`, and the client withholds a
+    // conflict baseline for labels only on `Partial` (`regular_labels_are_partial`),
+    // so ignoring them blocks no sync. For the same reason the trait's default
+    // `commit_patch_with_labels` and `set_version_with_labels` stay.
+    async fn commit_snapshot_with_labels(
+        &self,
+        name: &str,
+        state: HashState,
+        mutation_macs: &[AppStateMutationMAC],
+        _label_commit: Option<LabelCommit<'_>>,
+    ) -> Result<()> {
+        app_sync_sql::commit_snapshot(
+            &self.pool,
+            &self.cipher,
+            self.device_id,
+            name,
+            state,
+            mutation_macs,
         )
         .await
     }

@@ -7,7 +7,7 @@
 #![allow(clippy::field_reassign_with_default)] // the generated actions are built by assignment
 
 use wacore::types::events::{DisableLinkPreviewsUpdate, Event, StatusPrivacyUpdate};
-use whatsapp_rust::buffa::EnumValue;
+use whatsapp_rust::protobuf::EnumValue;
 use whatsapp_rust::waproto::whatsapp::sync_action_value::status_privacy_action::{
     CustomList, StatusDistributionMode,
 };

@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 use wacore::types::message::MessageInfo;
-use whatsapp_rust::buffa::MessageField;
+use whatsapp_rust::protobuf::MessageField;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 use super::*;

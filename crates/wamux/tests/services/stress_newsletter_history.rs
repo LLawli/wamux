@@ -19,7 +19,7 @@ use wamux::proto::v1 as pb;
 use wamux::stress::MockWaServer;
 use wamux_types::NewsletterHistoryQuery;
 use whatsapp_rust::Client;
-use whatsapp_rust::buffa::Message as _;
+use whatsapp_rust::protobuf::Message as _;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 const CHANNEL: &str = "120363144038483540@newsletter";

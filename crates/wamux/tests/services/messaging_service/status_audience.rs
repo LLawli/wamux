@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use wamux::proto::v1 as pb;
-use whatsapp_rust::buffa::EnumValue;
+use whatsapp_rust::protobuf::EnumValue;
 use whatsapp_rust::waproto::whatsapp::sync_action_value::StatusPrivacyAction;
 use whatsapp_rust::waproto::whatsapp::sync_action_value::status_privacy_action::{
     CustomList, StatusDistributionMode,

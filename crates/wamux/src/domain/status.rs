@@ -3,7 +3,7 @@
 //! uploads and posts, deciding no privacy policy of its own.
 
 use wamux_types::{Jid, MediaKind, StatusMedia, StatusRevoke, StatusText};
-use whatsapp_rust::buffa::Enumeration;
+use whatsapp_rust::protobuf::Enumeration;
 use whatsapp_rust::waproto::whatsapp::message::extended_text_message::FontType;
 use whatsapp_rust::{Client, Jid as LibJid, SendResult, StatusSendOptions};
 

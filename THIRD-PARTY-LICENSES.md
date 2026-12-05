@@ -308,18 +308,18 @@ dev-dependencies are excluded because they never reach the binary.
 | vcpkg | 0.2.15 | MIT/Apache-2.0 |
 | version_check | 0.9.5 | MIT/Apache-2.0 |
 | virtue | 0.0.18 | MIT |
-| wacore | 0.7.0 | MIT |
-| wacore-appstate | 0.7.0 | MIT |
-| wacore-binary | 0.7.0 | MIT |
-| wacore-derive | 0.7.0 | MIT |
-| wacore-libsignal | 0.7.0 | MIT AND BSD-3-Clause |
-| wacore-noise | 0.7.0 | MIT |
+| wacore | 0.8.0 | MIT |
+| wacore-appstate | 0.8.0 | MIT |
+| wacore-binary | 0.8.0 | MIT |
+| wacore-derive | 0.8.0 | MIT |
+| wacore-libsignal | 0.8.0 | MIT AND BSD-3-Clause |
+| wacore-noise | 0.8.0 | MIT |
 | want | 0.3.1 | MIT |
-| waproto | 0.7.0 | MIT AND Apache-2.0 |
+| waproto | 0.8.0 | MIT AND Apache-2.0 |
 | webpki-roots | 1.0.10 | CDLA-Permissive-2.0 |
-| whatsapp-rust | 0.7.0 | MIT |
-| whatsapp-rust-tokio-transport | 0.7.0 | MIT |
-| whatsapp-rust-ureq-http-client | 0.7.0 | MIT |
+| whatsapp-rust | 0.8.0 | MIT |
+| whatsapp-rust-tokio-transport | 0.8.0 | MIT |
+| whatsapp-rust-ureq-http-client | 0.8.0 | MIT |
 | whoami | 2.1.3 | Apache-2.0 OR BSL-1.0 OR MIT |
 | winnow | 0.7.15 | MIT |
 | writeable | 0.6.4 | Unicode-3.0 |
@@ -1032,7 +1032,7 @@ ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation a
 
 ### LICENSE: 10 crate(s)
 
-<details><summary>wacore 0.7.0, wacore-appstate 0.7.0, wacore-binary 0.7.0, wacore-derive 0.7.0, wacore-libsignal 0.7.0, wacore-noise 0.7.0, ...</summary>
+<details><summary>wacore 0.8.0, wacore-appstate 0.8.0, wacore-binary 0.8.0, wacore-derive 0.8.0, wacore-libsignal 0.8.0, wacore-noise 0.8.0, ...</summary>
 
 ```
 MIT License
