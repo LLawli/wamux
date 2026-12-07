@@ -2085,6 +2085,23 @@
       "oneofs": []
     },
     {
+      "name": "CallEndedElsewhere",
+      "fullName": "wamux.v1.CallEndedElsewhere",
+      "file": "call.proto",
+      "comment": "How another device of this account ended a call that was ringing here (#310).",
+      "fields": [
+        {
+          "name": "outcome",
+          "jsonName": "outcome",
+          "number": 1,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.ElsewhereOutcome"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "CallEvent",
       "fullName": "wamux.v1.CallEvent",
       "file": "events.proto",
@@ -2344,6 +2361,16 @@
           "typeName": "wamux.v1.CallMissed",
           "oneof": "action",
           "comment": "#151: a call that must not ring, surfaced instead of an offer. Today an\noffer replayed from the offline queue (`offline` is then true)."
+        },
+        {
+          "name": "ended_elsewhere",
+          "jsonName": "endedElsewhere",
+          "number": 36,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallEndedElsewhere",
+          "oneof": "action",
+          "comment": "#310: a call ringing this account was accepted or rejected on another of\nits devices. The offer can no longer be answered."
         }
       ],
       "oneofs": [
@@ -13460,6 +13487,30 @@
           "name": "EDIT_ATTRIBUTE_ADMIN_REVOKE",
           "number": 6,
           "comment": "\"8\""
+        }
+      ]
+    },
+    {
+      "name": "ElsewhereOutcome",
+      "fullName": "wamux.v1.ElsewhereOutcome",
+      "file": "call.proto",
+      "comment": "`wacore::types::call::ElsewhereOutcome`, non_exhaustive in the library: an\noutcome it adds later crosses as UNKNOWN.",
+      "values": [
+        {
+          "name": "ELSEWHERE_OUTCOME_UNSPECIFIED",
+          "number": 0
+        },
+        {
+          "name": "ELSEWHERE_OUTCOME_UNKNOWN",
+          "number": 1
+        },
+        {
+          "name": "ELSEWHERE_OUTCOME_ACCEPTED",
+          "number": 2
+        },
+        {
+          "name": "ELSEWHERE_OUTCOME_REJECTED",
+          "number": 3
         }
       ]
     },

@@ -334,6 +334,20 @@ enum MissedCallReason {
   MISSED_CALL_REASON_REMOTE = 3;
 }
 
+// How another device of this account ended a call that was ringing here (#310).
+message CallEndedElsewhere {
+  ElsewhereOutcome outcome = 1;
+}
+
+// `wacore::types::call::ElsewhereOutcome`, non_exhaustive in the library: an
+// outcome it adds later crosses as UNKNOWN.
+enum ElsewhereOutcome {
+  ELSEWHERE_OUTCOME_UNSPECIFIED = 0;
+  ELSEWHERE_OUTCOME_UNKNOWN = 1;
+  ELSEWHERE_OUTCOME_ACCEPTED = 2;
+  ELSEWHERE_OUTCOME_REJECTED = 3;
+}
+
 // Reject a call ringing this account (#200). The three identifiers are the
 // ones a `CallEvent` offer carries: `peer` is its `from` (the `<call to>` the
 // reject goes back to) and `call_creator` its `call_creator`. They stay

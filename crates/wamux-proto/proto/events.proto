@@ -692,6 +692,9 @@ message CallEvent {
     // #151: a call that must not ring, surfaced instead of an offer. Today an
     // offer replayed from the offline queue (`offline` is then true).
     CallMissed missed = 35;
+    // #310: a call ringing this account was accepted or rejected on another of
+    // its devices. The offer can no longer be answered.
+    CallEndedElsewhere ended_elsewhere = 36;
   }
 }
 

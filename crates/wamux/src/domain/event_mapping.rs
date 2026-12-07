@@ -32,6 +32,7 @@ use crate::domain::contact_notice::{
 };
 use crate::domain::contact_update::{contact_removed_of, contact_update_of};
 use crate::domain::device_notice::{device_list_notice_of, identity_notice_of};
+use crate::domain::ended_elsewhere::ended_elsewhere_event_of;
 use crate::domain::group_update::group_update_of;
 use crate::domain::label_sublist_update::label_sublist_update_of;
 use crate::domain::label_update::{
@@ -186,6 +187,8 @@ pub fn map_event(event: &Event) -> Vec<pb::event_envelope::Event> {
         Event::IncomingCall(c) => one(Pb::Call(call_event_of(c))),
         // #151: an offer replayed from the offline queue, as a `missed` action.
         Event::MissedCall(m) => one(Pb::Call(missed_call_event_of(m))),
+        // #310: answered or rejected on another of this account's devices.
+        Event::CallEndedElsewhere(e) => one(Pb::Call(ended_elsewhere_event_of(e))),
         // Server notifications about a contact, a device or a MEX update (#151).
         Event::PictureUpdate(u) => one(Pb::ContactNotice(picture_notice_of(u))),
         Event::UserAboutUpdate(u) => one(Pb::ContactNotice(about_notice_of(u))),
