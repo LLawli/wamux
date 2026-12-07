@@ -124,6 +124,10 @@ stream.
   or once handed to the engine; the account holds at most 32, as a memory guard.
   An unknown `call_id` or another `call_creator` is `NotFound`; video on an
   audio offer is `FailedPrecondition` and leaves the offer.
+- **Ended elsewhere** (`domain/ended_elsewhere.rs`, #310). A ringing call
+  accepted or rejected on another of the account's devices arrives as a
+  `CallEvent` with the `ended_elsewhere` action and its `outcome`; beside it only
+  `from`, `call_id` and `timestamp` are set.
 - **Engine seam** (`domain/call_engine.rs`). `LibraryCallEngine` answers through
   `client.voip()` with encoded audio; the socket suites use a fake.
 - **Answer plan** (`answer_plan`). A 1:1 call negotiates standard Opus, a group

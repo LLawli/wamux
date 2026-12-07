@@ -18,6 +18,7 @@ pub mod contact_notice;
 pub mod contact_update;
 pub mod contacts;
 pub mod device_notice;
+pub mod ended_elsewhere;
 pub mod event_mapping;
 pub mod group_metadata;
 pub mod group_update;
