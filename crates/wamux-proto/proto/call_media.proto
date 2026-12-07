@@ -1,0 +1,364 @@
+syntax = "proto3";
+
+package wamux.v1;
+
+import "call.proto";
+import "common.proto";
+
+// CallService and the media plane of an answered call (#304). The core relays codec payloads
+// verbatim in both directions and links no codec: audio is 60 ms packets at
+// 16 kHz, video is H.264 Constrained Baseline in Annex-B access units.
+// Producing, decoding and pacing them is the client's.
+//
+// Sending audio: one Opus packet carrying 60 ms (960 samples at 16 kHz, mono)
+// every 60 ms. The RTP clock advances 960 per packet whatever the wall clock
+// does. The shape of the packet depends on the kind of call, and every stream
+// is told which in `attached.audio_format`:
+// - 1:1 call (STANDARD_OPUS): standard Opus, in the shape the phone itself
+//   sends: ONE SILK wideband frame of 60 ms (TOC byte 0x58). Measured on a 1:1
+//   call: packets of three CELT 20 ms frames (TOC 0xbb 0x03) reached the phone,
+//   its RTCP reports showing no loss, and played as silence. With libopus that
+//   means the VoIP application at about 16 kbit/s; at 24 kbit/s it picks CELT
+//   for music.
+// - Group call (OPUS_IN_MLOW): CELT Opus in MLow's framing. Encode CELT only
+//   (libopus' low delay application; measured at 24 kbit/s with 60 ms packets,
+//   all CELT), then rewrite each packet's header with whatsapp-rust's
+//   `packetize_opus_for_mlow`; the codec payload is not transcoded. Measured in
+//   a group call: sent as standard Opus, the phones played nothing. The library
+//   drops a packet without that header, with a warning in the daemon's log and
+//   no `command_failed`.
+//
+// Receiving audio: `CallAudioFrame.codec` names each packet's codec. In a group
+// call the phones' audio arrives as MLOW, so hearing it takes an MLow decoder.
+//
+// Sending video:
+// - 15 access units per second. The RTP clock advances 6000 (90 kHz / 15) per
+//   access unit, so another rate drifts the picture against its timestamps.
+// - One complete Annex-B access unit per message, at most 4 MiB.
+// - Nothing goes out until an IDR: the library discards deltas after the
+//   answer, after a relay change and after dropping an access unit, and asks
+//   with a `video_keyframe_needed` event. Make an IDR then, or emit one often
+//   (about every second) if the encoder cannot be asked.
+// - Repeat SPS and PPS in band with every IDR; the core never adds them.
+// - Video sent before the relay is allocated (`relay_allocated`) is discarded.
+
+message AcceptCallRequest {
+  AccountRef account = 1;
+  string call_id = 2;                       // from the offer's CallEvent
+  Jid call_creator = 3;                     // from the offer's CallEvent
+  bool video = 4;                           // answer with video; the offer must be a video call
+  // Required. How long the call is kept with no stream holding it, counted from
+  // the answer and again from every time the holding stream ends. 0 ends the
+  // call as soon as a holding stream ends; with 0, the first attach still has
+  // to arrive, and nothing bounds that wait.
+  optional uint32 reconnect_grace_seconds = 5;
+}
+
+message EndCallRequest {
+  AccountRef account = 1;
+  string call_id = 2;
+}
+
+message CallAttach {
+  AccountRef account = 1;
+  string call_id = 2;
+  bool receive_audio = 3;                   // false: the peer's audio is discarded
+  bool receive_video = 4;                   // false: the peer's video is discarded
+}
+
+// Turn our video on during a call: asks the peer to upgrade an audio call, or
+// adds our direction to a call that already carries the peer's video.
+message CallStartVideo {}
+
+// The token of a `peer_video_state` event that asked for video.
+message CallAcceptVideoUpgrade {
+  uint64 generation = 1;
+  uint64 epoch = 2;
+}
+
+message CallStopVideo {}
+
+message CallRequestKeyframe {
+  bool immediate = 1;                       // false lets the library coalesce requests
+}
+
+message CallMediaRequest {
+  oneof part {
+    CallAttach attach = 1;                  // first, and only once
+    // Dropped in silence when the call's short outbound queue is full. A
+    // dropped `video` unit answers `command_failed` instead, since the deltas
+    // after it refer to it.
+    bytes audio = 2;                        // one packet, per `attached.audio_format`
+    bytes video = 3;                        // one H.264 Annex-B access unit
+    CallStartVideo start_video = 4;
+    CallAcceptVideoUpgrade accept_video_upgrade = 5;
+    CallStopVideo stop_video = 6;
+    CallRequestKeyframe request_keyframe = 7;
+  }
+}
+
+// The shape of the Opus packets the client sends into this call. It follows the
+// call, not the client: the core relays whatever `audio` holds.
+enum CallAudioFormat {
+  CALL_AUDIO_FORMAT_UNSPECIFIED = 0;
+  // 1:1 calls: standard Opus, one SILK wideband frame of 60 ms per packet.
+  CALL_AUDIO_FORMAT_STANDARD_OPUS = 1;
+  // Group calls: CELT Opus carried in MLow's framing, the header rewritten by
+  // the client (whatsapp-rust's `packetize_opus_for_mlow`).
+  CALL_AUDIO_FORMAT_OPUS_IN_MLOW = 2;
+}
+
+message CallAttached {
+  CallAudioFormat audio_format = 1;
+}
+
+enum CallAudioCodecKind {
+  CALL_AUDIO_CODEC_KIND_UNSPECIFIED = 0;
+  CALL_AUDIO_CODEC_KIND_UNKNOWN = 1;
+  CALL_AUDIO_CODEC_KIND_MLOW = 2;
+  CALL_AUDIO_CODEC_KIND_OPUS = 3;
+}
+
+// One packet the peer sent. `sender`, `device` and `pid` are set on a group call.
+message CallAudioFrame {
+  bytes data = 1;
+  CallAudioCodecKind codec = 2;
+  uint32 payload_type = 3;
+  uint32 sequence_number = 4;
+  uint32 timestamp = 5;                     // RTP clock
+  bool marker = 6;
+  Jid sender = 7;
+  Jid device = 8;
+  optional uint32 pid = 9;
+}
+
+// One access unit the peer sent.
+message CallVideoFrame {
+  bytes data = 1;
+  bool keyframe = 2;
+  uint32 orientation = 3;                   // 0..=3, from RTP metadata
+  uint32 timestamp = 4;                     // 90 kHz RTP clock
+  Jid sender = 5;
+  Jid device = 6;
+  optional uint32 pid = 7;
+}
+
+// A command on the stream that the core could not carry out. The stream and the
+// call go on.
+message CallCommandFailed {
+  string command = 1;                       // the CallMediaRequest field name
+  string reason = 2;
+}
+
+message CallRelayAllocateFailed {
+  uint32 error_code = 1;                    // STUN class*100 + number
+}
+
+message CallMediaSetupFailed {
+  string reason = 1;
+}
+
+message CallPeerVideoState {
+  Jid source = 1;
+  Jid call_creator = 2;
+  CallVideoStateKind state = 3;
+  int32 state_code = 4;                     // set only when state is UNKNOWN
+  optional uint32 orientation = 5;
+  CallAcceptVideoUpgrade upgrade_token = 6; // unset when there is nothing to accept
+}
+
+message CallAudioFormatMismatch {
+  uint32 expected_rate = 1;
+  repeated uint32 received_rates = 2;
+}
+
+enum CallGroupControlKind {
+  CALL_GROUP_CONTROL_KIND_UNSPECIFIED = 0;
+  CALL_GROUP_CONTROL_KIND_UNKNOWN = 1;
+  CALL_GROUP_CONTROL_KIND_UPDATE = 2;
+  CALL_GROUP_CONTROL_KIND_EPOCH = 3;
+  CALL_GROUP_CONTROL_KIND_REACTION = 4;
+}
+
+message CallGroupControlRejected {
+  CallGroupControlKind control = 1;
+}
+
+message CallHandRaised {
+  Jid participant = 1;
+  bool raised = 2;
+}
+
+message CallScreenShareChanged {
+  Jid participant = 1;
+  CallScreenShare screen_share = 2;
+}
+
+message CallReaction {
+  Jid participant = 1;
+  Jid device = 2;
+  optional uint32 pid = 3;
+  optional string emoji = 4;
+  bool removed = 5;
+}
+
+message CallRtcpReportBlock {
+  uint32 ssrc = 1;
+  uint32 fraction_lost = 2;
+  int32 cumulative_lost = 3;
+  uint32 extended_highest_sequence = 4;
+  uint32 jitter = 5;
+  uint32 last_sender_report = 6;
+  uint32 delay_since_last_sender_report = 7;
+  bytes profile_extension = 8;
+}
+
+message CallRtcpFeedback {
+  uint32 packet_type = 1;
+  uint32 fmt = 2;
+  uint32 sender_ssrc = 3;
+  uint32 media_ssrc = 4;
+  bytes fci = 5;
+}
+
+message CallRtcpReceived {
+  bytes packet_types = 1;                   // one byte per RTCP packet type
+  uint32 sender_ssrc = 2;
+  repeated uint32 referenced_ssrcs = 3;
+  bool reports_audio = 4;
+  bool reports_video = 5;
+  repeated CallRtcpReportBlock report_blocks = 6;
+  repeated CallRtcpFeedback feedback = 7;
+}
+
+message CallOutboundMediaDropped {
+  uint32 video_access_units = 1;
+  uint32 packets = 2;
+}
+
+enum CallSilenceReason {
+  CALL_SILENCE_REASON_UNSPECIFIED = 0;
+  CALL_SILENCE_REASON_UNKNOWN = 1;
+  CALL_SILENCE_REASON_NO_DECODER_FOR_NEGOTIATED_CODEC = 2;
+  CALL_SILENCE_REASON_AUTHENTICATION_FAILING = 3;
+  CALL_SILENCE_REASON_UNEXPECTED_PAYLOAD_TYPE = 4;
+  CALL_SILENCE_REASON_CODEC_REJECTING_FRAMES = 5;
+  CALL_SILENCE_REASON_CODEC_FLAPPING = 6;
+}
+
+message CallAudioSilent {
+  uint64 silent_for_ms = 1;
+  uint32 rtp_received = 2;
+  uint32 frames_produced = 3;
+  CallSilenceReason dominant_reason = 4;
+}
+
+enum CallCodecDecisionSource {
+  CALL_CODEC_DECISION_SOURCE_UNSPECIFIED = 0;
+  CALL_CODEC_DECISION_SOURCE_UNKNOWN = 1;
+  CALL_CODEC_DECISION_SOURCE_NEGOTIATED = 2;
+  CALL_CODEC_DECISION_SOURCE_CONTENT = 3;
+}
+
+message CallAudioCodecSwitched {
+  CallAudioCodecKind from = 1;
+  CallAudioCodecKind to = 2;
+  CallCodecDecisionSource source = 3;
+  uint32 packets_observed = 4;
+}
+
+message CallAudioCodecSourceIsFixed {
+  CallAudioCodecKind sending = 1;
+  CallAudioCodecKind peer_expects = 2;
+  CallCodecDecisionSource source = 3;
+}
+
+message CallAudioReceptionStalled {
+  uint64 silent_for_ms = 1;
+}
+
+enum CallCloseReason {
+  CALL_CLOSE_REASON_UNSPECIFIED = 0;
+  CALL_CLOSE_REASON_UNKNOWN = 1;
+  CALL_CLOSE_REASON_LOCAL = 2;
+  CALL_CLOSE_REASON_RELAY_DISCONNECTED = 3;
+  CALL_CLOSE_REASON_SEND_FAILED = 4;
+  CALL_CLOSE_REASON_SETUP_FAILED = 5;
+}
+
+// The last event of a call; the stream ends after it.
+message CallClosed {
+  CallCloseReason reason = 1;
+  string detail = 2;                        // the library's text for the two failures
+}
+
+// One case per event of the library's call event stream, none filtered.
+message CallMediaEvent {
+  oneof event {
+    Empty relay_allocated = 1;
+    Empty media_connected = 2;
+    bytes foreign_audio = 3;
+    CallAudioFrame foreign_group_audio = 4;
+    CallAudioFormatMismatch audio_format_mismatch = 5;
+    CallRelayAllocateFailed relay_allocate_failed = 6;
+    Empty relay_allocate_timed_out = 7;
+    CallMediaSetupFailed media_setup_failed = 8;
+    Empty relay_reconnect_timed_out = 9;
+    CallPeerVideoState peer_video_state = 10;
+    Empty video_keyframe_needed = 11;
+    GroupCallUpdate group_updated = 12;
+    CallWaitingRoom waiting_room_updated = 13;
+    Empty waiting_room_heartbeat_failed = 14;
+    CallGroupControlRejected group_control_rejected = 15;
+    Empty group_rekey_failed = 16;
+    CallHandRaised hand_raised = 17;
+    CallScreenShareChanged screen_share_changed = 18;
+    CallReaction reaction = 19;
+    CallRtcpReceived rtcp_received = 20;
+    CallOutboundMediaDropped outbound_media_dropped = 21;
+    CallAudioSilent audio_silent = 22;
+    CallAudioCodecSwitched audio_codec_switched = 23;
+    CallAudioCodecSourceIsFixed audio_codec_source_is_fixed = 24;
+    CallAudioReceptionStalled audio_reception_stalled = 25;
+    CallClosed closed = 26;
+    // A library event this build has no field for.
+    string unmapped = 27;
+  }
+}
+
+message CallMediaResponse {
+  oneof part {
+    CallAttached attached = 1;              // always first
+    CallAudioFrame audio = 2;
+    CallVideoFrame video = 3;
+    CallMediaEvent event = 4;
+    CallCommandFailed command_failed = 5;
+  }
+}
+
+// Call control and call media. Placing a call stays out of the core.
+service CallService {
+  // Sends one `<call><reject/></call>` stanza. The server answers nothing, so
+  // success means the stanza went out, not that the caller saw the decline:
+  // the `CallEvent` stream shows how the call ended. Whether and when to
+  // reject is the edge's policy.
+  rpc RejectCall(RejectCallRequest) returns (Empty);
+
+  // Answers a call that is ringing this account (#304). The core holds each
+  // ringing offer in memory until the call ends; a call_id it does not hold is
+  // NOT_FOUND. Success means the media path was set up and the answer sent, not
+  // that audio flows: `CallMedia` reports that.
+  rpc AcceptCall(AcceptCallRequest) returns (Empty);
+
+  // The media of an answered call. The first message must be `attach`. One
+  // stream holds a call at a time: a newer one takes it over and the older ends
+  // with ABORTED. When the holding stream ends, the call is kept for the grace
+  // the client stated in AcceptCall, then ended. Inbound media and events reach
+  // only the stream holding the call at that moment: nothing is kept for a
+  // later one, and a stream that reads too slowly loses frames first. The
+  // stream ends cleanly when the call does.
+  rpc CallMedia(stream CallMediaRequest) returns (stream CallMediaResponse);
+
+  // Hangs up an answered call.
+  rpc EndCall(EndCallRequest) returns (Empty);
+}

@@ -87,6 +87,24 @@ media_max_bytes = 104857600            # WAMUX_MEDIA_MAX_BYTES, caps one upload 
 - **A download above `media_max_bytes` is refused** (`ResourceExhausted`, "media
   exceeds size limit") before anything is fetched.
 
+## Calls and outbound UDP (#304)
+
+Signaling goes over the same WhatsApp connection as everything else, but the
+media of an answered call does not: for each call the daemon opens a UDP socket
+to a relay server WhatsApp names in the offer, and runs DTLS and SCTP over it.
+
+- **Outbound UDP must be allowed** from the daemon to those relays. Their
+  addresses and ports come with each call, so a firewall cannot list them in
+  advance. A default Docker bridge network already allows it.
+- **Nothing listens.** The daemon accepts no inbound connection for a call and
+  there is no port to publish.
+- A host that blocks outbound UDP still receives call events and `AcceptCall`
+  still goes out, but `CallMedia` reports the relay failing
+  (`relay_allocate_timed_out`, `media_setup_failed` or `closed`) and no audio
+  flows.
+- A daemon shutdown, `DisconnectAccount`, `Logout` and `DeleteAccount` hang up
+  the account's calls before the connection closes.
+
 ## Storage engine
 
 The `database_url` scheme picks the engine, and nothing else needs to change:

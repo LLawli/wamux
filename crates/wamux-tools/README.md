@@ -15,7 +15,7 @@ and names itself on stderr.
 | `WAMUX_SOCKET_PATH` | The daemon's Unix socket. Default `$HOME/.local/state/wamux/wamux.sock`. |
 | `WAMUX_REF` | The `external_ref` of the account the binary acts as. Required, no default (not for `bench_client`, which connects every account). |
 | `WAMUX_PEER_REF` | A second account. Required by `chat_state_live`, optional for `send_echo_live`. |
-| `WAMUX_LIVE_DEST` | The one chat a binary may write to. Required by every binary that sends to someone else. Spelled `<digits>@s.whatsapp.net` (or `@lid`, `@g.us`); the legacy server spelling is refused, and so is the connected account's own number. |
+| `WAMUX_LIVE_DEST` | The one chat a binary may write to. Required by every binary that sends to someone else (for `call_player_live`, the only caller it answers). Spelled `<digits>@s.whatsapp.net` (or `@lid`, `@g.us`); the legacy server spelling is refused, and so is the connected account's own number. |
 | `WAMUX_DELIVERY_SECS` | How long a send waits for its `delivered` receipt. Default 30. |
 | `DATABASE_URL` | Postgres for the in-process binaries (`pair_cli`, `pair_backfill`, `stress_live`). Default the dev database on port 5433. |
 
@@ -51,6 +51,14 @@ of nothing, proved nothing and exits non-zero.
 - **Env:** `WAMUX_SOCKET_PATH`. No `WAMUX_REF`: it connects every account.
 - **Proves:** nothing; it is a benchmark that holds an all-accounts subscription for the wamux-vs-wacli memory comparison, runs until Ctrl+C and keeps its own tally. It exits non-zero if the stream errors or the daemon closes it.
 - **Writes to WhatsApp:** nothing (it connects the accounts).
+
+### call_player_live
+
+- **Needs:** the daemon, `WAMUX_REF` paired, `ffmpeg` on PATH, and a person on `WAMUX_LIVE_DEST` who calls the account (a 1:1 call or a group invite).
+- **Env:** `WAMUX_REF`, `WAMUX_LIVE_DEST` (the only caller answered), `WAMUX_CALL_MEDIA` (the file played into the call, looped; it needs a video track for video), `WAMUX_CALL_VIDEO=1` (answer a video call with video, and accept the caller's request to add it), `WAMUX_CALL_GRACE_SECS` (default 300), `WAMUX_CALL_REATTACH_SECS` (drop the stream once after this long and reattach), `WAMUX_CALL_REATTACH_PAUSE_SECS` (default 5), `WAMUX_SOCKET_PATH`.
+- **Group calls:** the audio is encoded in the shape `attached.audio_format` names (Opus in MLow's framing for a group). With `WAMUX_CALL_VIDEO=1`, a camera coming on in the group makes it send `start_video` about 2 s later, and a refused one is retried on the next such event.
+- **Proves:** issue #304: AcceptCall answers the ringing offer (accepted) and audio frames arrive on CallMedia (pass). Events and frame counts are printed. Whether the file is heard and seen is for the person on the phone to say.
+- **Writes to WhatsApp:** it answers the call from `WAMUX_LIVE_DEST` and sends it media. No message.
 
 ### chat_state_live
 

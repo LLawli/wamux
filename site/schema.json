@@ -99,8 +99,8 @@
     {
       "name": "CallService",
       "fullName": "wamux.v1.CallService",
-      "file": "call.proto",
-      "comment": "Call control that needs no media stack. Placing and answering a call do, and\nstay out of the core.",
+      "file": "call_media.proto",
+      "comment": "Call control and call media. Placing a call stays out of the core.",
       "methods": [
         {
           "name": "RejectCall",
@@ -109,6 +109,30 @@
           "clientStreaming": false,
           "serverStreaming": false,
           "comment": "Sends one `<call><reject/></call>` stanza. The server answers nothing, so\nsuccess means the stanza went out, not that the caller saw the decline:\nthe `CallEvent` stream shows how the call ended. Whether and when to\nreject is the edge's policy."
+        },
+        {
+          "name": "AcceptCall",
+          "inputType": "wamux.v1.AcceptCallRequest",
+          "outputType": "wamux.v1.Empty",
+          "clientStreaming": false,
+          "serverStreaming": false,
+          "comment": "Answers a call that is ringing this account (#304). The core holds each\nringing offer in memory until the call ends; a call_id it does not hold is\nNOT_FOUND. Success means the media path was set up and the answer sent, not\nthat audio flows: `CallMedia` reports that."
+        },
+        {
+          "name": "CallMedia",
+          "inputType": "wamux.v1.CallMediaRequest",
+          "outputType": "wamux.v1.CallMediaResponse",
+          "clientStreaming": true,
+          "serverStreaming": true,
+          "comment": "The media of an answered call. The first message must be `attach`. One\nstream holds a call at a time: a newer one takes it over and the older ends\nwith ABORTED. When the holding stream ends, the call is kept for the grace\nthe client stated in AcceptCall, then ended. Inbound media and events reach\nonly the stream holding the call at that moment: nothing is kept for a\nlater one, and a stream that reads too slowly loses frames first. The\nstream ends cleanly when the call does."
+        },
+        {
+          "name": "EndCall",
+          "inputType": "wamux.v1.EndCallRequest",
+          "outputType": "wamux.v1.Empty",
+          "clientStreaming": false,
+          "serverStreaming": false,
+          "comment": "Hangs up an answered call."
         }
       ]
     },
@@ -771,6 +795,55 @@
           "number": 1,
           "label": "singular",
           "kind": "string"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "AcceptCallRequest",
+      "fullName": "wamux.v1.AcceptCallRequest",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "account",
+          "jsonName": "account",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.AccountRef"
+        },
+        {
+          "name": "call_id",
+          "jsonName": "callId",
+          "number": 2,
+          "label": "singular",
+          "kind": "string",
+          "comment": "from the offer's CallEvent"
+        },
+        {
+          "name": "call_creator",
+          "jsonName": "callCreator",
+          "number": 3,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid",
+          "comment": "from the offer's CallEvent"
+        },
+        {
+          "name": "video",
+          "jsonName": "video",
+          "number": 4,
+          "label": "singular",
+          "kind": "bool",
+          "comment": "answer with video; the offer must be a video call"
+        },
+        {
+          "name": "reconnect_grace_seconds",
+          "jsonName": "reconnectGraceSeconds",
+          "number": 5,
+          "label": "optional",
+          "kind": "uint32",
+          "comment": "Required. How long the call is kept with no stream holding it, counted from\nthe answer and again from every time the holding stream ends. 0 ends the\ncall as soon as a holding stream ends; with 0, the first attach still has\nto arrive, and nothing bounds that wait."
         }
       ],
       "oneofs": []
@@ -1622,6 +1695,29 @@
       "oneofs": []
     },
     {
+      "name": "CallAcceptVideoUpgrade",
+      "fullName": "wamux.v1.CallAcceptVideoUpgrade",
+      "file": "call_media.proto",
+      "comment": "The token of a `peer_video_state` event that asked for video.",
+      "fields": [
+        {
+          "name": "generation",
+          "jsonName": "generation",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint64"
+        },
+        {
+          "name": "epoch",
+          "jsonName": "epoch",
+          "number": 2,
+          "label": "singular",
+          "kind": "uint64"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "CallAcceptance",
       "fullName": "wamux.v1.CallAcceptance",
       "file": "call.proto",
@@ -1634,6 +1730,61 @@
           "label": "repeated",
           "kind": "message",
           "typeName": "wamux.v1.CallAudioCodec"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAttach",
+      "fullName": "wamux.v1.CallAttach",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "account",
+          "jsonName": "account",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.AccountRef"
+        },
+        {
+          "name": "call_id",
+          "jsonName": "callId",
+          "number": 2,
+          "label": "singular",
+          "kind": "string"
+        },
+        {
+          "name": "receive_audio",
+          "jsonName": "receiveAudio",
+          "number": 3,
+          "label": "singular",
+          "kind": "bool",
+          "comment": "false: the peer's audio is discarded"
+        },
+        {
+          "name": "receive_video",
+          "jsonName": "receiveVideo",
+          "number": 4,
+          "label": "singular",
+          "kind": "bool",
+          "comment": "false: the peer's video is discarded"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAttached",
+      "fullName": "wamux.v1.CallAttached",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "audio_format",
+          "jsonName": "audioFormat",
+          "number": 1,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallAudioFormat"
         }
       ],
       "oneofs": []
@@ -1659,6 +1810,276 @@
           "label": "singular",
           "kind": "uint32",
           "comment": "Hz"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAudioCodecSourceIsFixed",
+      "fullName": "wamux.v1.CallAudioCodecSourceIsFixed",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "sending",
+          "jsonName": "sending",
+          "number": 1,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallAudioCodecKind"
+        },
+        {
+          "name": "peer_expects",
+          "jsonName": "peerExpects",
+          "number": 2,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallAudioCodecKind"
+        },
+        {
+          "name": "source",
+          "jsonName": "source",
+          "number": 3,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallCodecDecisionSource"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAudioCodecSwitched",
+      "fullName": "wamux.v1.CallAudioCodecSwitched",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "from",
+          "jsonName": "from",
+          "number": 1,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallAudioCodecKind"
+        },
+        {
+          "name": "to",
+          "jsonName": "to",
+          "number": 2,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallAudioCodecKind"
+        },
+        {
+          "name": "source",
+          "jsonName": "source",
+          "number": 3,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallCodecDecisionSource"
+        },
+        {
+          "name": "packets_observed",
+          "jsonName": "packetsObserved",
+          "number": 4,
+          "label": "singular",
+          "kind": "uint32"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAudioFormatMismatch",
+      "fullName": "wamux.v1.CallAudioFormatMismatch",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "expected_rate",
+          "jsonName": "expectedRate",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "received_rates",
+          "jsonName": "receivedRates",
+          "number": 2,
+          "label": "repeated",
+          "kind": "uint32"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAudioFrame",
+      "fullName": "wamux.v1.CallAudioFrame",
+      "file": "call_media.proto",
+      "comment": "One packet the peer sent. `sender`, `device` and `pid` are set on a group call.",
+      "fields": [
+        {
+          "name": "data",
+          "jsonName": "data",
+          "number": 1,
+          "label": "singular",
+          "kind": "bytes"
+        },
+        {
+          "name": "codec",
+          "jsonName": "codec",
+          "number": 2,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallAudioCodecKind"
+        },
+        {
+          "name": "payload_type",
+          "jsonName": "payloadType",
+          "number": 3,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "sequence_number",
+          "jsonName": "sequenceNumber",
+          "number": 4,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "timestamp",
+          "jsonName": "timestamp",
+          "number": 5,
+          "label": "singular",
+          "kind": "uint32",
+          "comment": "RTP clock"
+        },
+        {
+          "name": "marker",
+          "jsonName": "marker",
+          "number": 6,
+          "label": "singular",
+          "kind": "bool"
+        },
+        {
+          "name": "sender",
+          "jsonName": "sender",
+          "number": 7,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "device",
+          "jsonName": "device",
+          "number": 8,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "pid",
+          "jsonName": "pid",
+          "number": 9,
+          "label": "optional",
+          "kind": "uint32"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAudioReceptionStalled",
+      "fullName": "wamux.v1.CallAudioReceptionStalled",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "silent_for_ms",
+          "jsonName": "silentForMs",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint64"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallAudioSilent",
+      "fullName": "wamux.v1.CallAudioSilent",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "silent_for_ms",
+          "jsonName": "silentForMs",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint64"
+        },
+        {
+          "name": "rtp_received",
+          "jsonName": "rtpReceived",
+          "number": 2,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "frames_produced",
+          "jsonName": "framesProduced",
+          "number": 3,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "dominant_reason",
+          "jsonName": "dominantReason",
+          "number": 4,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallSilenceReason"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallClosed",
+      "fullName": "wamux.v1.CallClosed",
+      "file": "call_media.proto",
+      "comment": "The last event of a call; the stream ends after it.",
+      "fields": [
+        {
+          "name": "reason",
+          "jsonName": "reason",
+          "number": 1,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallCloseReason"
+        },
+        {
+          "name": "detail",
+          "jsonName": "detail",
+          "number": 2,
+          "label": "singular",
+          "kind": "string",
+          "comment": "the library's text for the two failures"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallCommandFailed",
+      "fullName": "wamux.v1.CallCommandFailed",
+      "file": "call_media.proto",
+      "comment": "A command on the stream that the core could not carry out. The stream and the\ncall go on.",
+      "fields": [
+        {
+          "name": "command",
+          "jsonName": "command",
+          "number": 1,
+          "label": "singular",
+          "kind": "string",
+          "comment": "the CallMediaRequest field name"
+        },
+        {
+          "name": "reason",
+          "jsonName": "reason",
+          "number": 2,
+          "label": "singular",
+          "kind": "string"
         }
       ],
       "oneofs": []
@@ -1928,6 +2349,45 @@
       "oneofs": [
         "action"
       ]
+    },
+    {
+      "name": "CallGroupControlRejected",
+      "fullName": "wamux.v1.CallGroupControlRejected",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "control",
+          "jsonName": "control",
+          "number": 1,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallGroupControlKind"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallHandRaised",
+      "fullName": "wamux.v1.CallHandRaised",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "participant",
+          "jsonName": "participant",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "raised",
+          "jsonName": "raised",
+          "number": 2,
+          "label": "singular",
+          "kind": "bool"
+        }
+      ],
+      "oneofs": []
     },
     {
       "name": "CallLogHistory",
@@ -2236,6 +2696,404 @@
       "oneofs": []
     },
     {
+      "name": "CallMediaEvent",
+      "fullName": "wamux.v1.CallMediaEvent",
+      "file": "call_media.proto",
+      "comment": "One case per event of the library's call event stream, none filtered.",
+      "fields": [
+        {
+          "name": "relay_allocated",
+          "jsonName": "relayAllocated",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Empty",
+          "oneof": "event"
+        },
+        {
+          "name": "media_connected",
+          "jsonName": "mediaConnected",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Empty",
+          "oneof": "event"
+        },
+        {
+          "name": "foreign_audio",
+          "jsonName": "foreignAudio",
+          "number": 3,
+          "label": "singular",
+          "kind": "bytes",
+          "oneof": "event"
+        },
+        {
+          "name": "foreign_group_audio",
+          "jsonName": "foreignGroupAudio",
+          "number": 4,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAudioFrame",
+          "oneof": "event"
+        },
+        {
+          "name": "audio_format_mismatch",
+          "jsonName": "audioFormatMismatch",
+          "number": 5,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAudioFormatMismatch",
+          "oneof": "event"
+        },
+        {
+          "name": "relay_allocate_failed",
+          "jsonName": "relayAllocateFailed",
+          "number": 6,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallRelayAllocateFailed",
+          "oneof": "event"
+        },
+        {
+          "name": "relay_allocate_timed_out",
+          "jsonName": "relayAllocateTimedOut",
+          "number": 7,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Empty",
+          "oneof": "event"
+        },
+        {
+          "name": "media_setup_failed",
+          "jsonName": "mediaSetupFailed",
+          "number": 8,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallMediaSetupFailed",
+          "oneof": "event"
+        },
+        {
+          "name": "relay_reconnect_timed_out",
+          "jsonName": "relayReconnectTimedOut",
+          "number": 9,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Empty",
+          "oneof": "event"
+        },
+        {
+          "name": "peer_video_state",
+          "jsonName": "peerVideoState",
+          "number": 10,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallPeerVideoState",
+          "oneof": "event"
+        },
+        {
+          "name": "video_keyframe_needed",
+          "jsonName": "videoKeyframeNeeded",
+          "number": 11,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Empty",
+          "oneof": "event"
+        },
+        {
+          "name": "group_updated",
+          "jsonName": "groupUpdated",
+          "number": 12,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.GroupCallUpdate",
+          "oneof": "event"
+        },
+        {
+          "name": "waiting_room_updated",
+          "jsonName": "waitingRoomUpdated",
+          "number": 13,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallWaitingRoom",
+          "oneof": "event"
+        },
+        {
+          "name": "waiting_room_heartbeat_failed",
+          "jsonName": "waitingRoomHeartbeatFailed",
+          "number": 14,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Empty",
+          "oneof": "event"
+        },
+        {
+          "name": "group_control_rejected",
+          "jsonName": "groupControlRejected",
+          "number": 15,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallGroupControlRejected",
+          "oneof": "event"
+        },
+        {
+          "name": "group_rekey_failed",
+          "jsonName": "groupRekeyFailed",
+          "number": 16,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Empty",
+          "oneof": "event"
+        },
+        {
+          "name": "hand_raised",
+          "jsonName": "handRaised",
+          "number": 17,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallHandRaised",
+          "oneof": "event"
+        },
+        {
+          "name": "screen_share_changed",
+          "jsonName": "screenShareChanged",
+          "number": 18,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallScreenShareChanged",
+          "oneof": "event"
+        },
+        {
+          "name": "reaction",
+          "jsonName": "reaction",
+          "number": 19,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallReaction",
+          "oneof": "event"
+        },
+        {
+          "name": "rtcp_received",
+          "jsonName": "rtcpReceived",
+          "number": 20,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallRtcpReceived",
+          "oneof": "event"
+        },
+        {
+          "name": "outbound_media_dropped",
+          "jsonName": "outboundMediaDropped",
+          "number": 21,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallOutboundMediaDropped",
+          "oneof": "event"
+        },
+        {
+          "name": "audio_silent",
+          "jsonName": "audioSilent",
+          "number": 22,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAudioSilent",
+          "oneof": "event"
+        },
+        {
+          "name": "audio_codec_switched",
+          "jsonName": "audioCodecSwitched",
+          "number": 23,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAudioCodecSwitched",
+          "oneof": "event"
+        },
+        {
+          "name": "audio_codec_source_is_fixed",
+          "jsonName": "audioCodecSourceIsFixed",
+          "number": 24,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAudioCodecSourceIsFixed",
+          "oneof": "event"
+        },
+        {
+          "name": "audio_reception_stalled",
+          "jsonName": "audioReceptionStalled",
+          "number": 25,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAudioReceptionStalled",
+          "oneof": "event"
+        },
+        {
+          "name": "closed",
+          "jsonName": "closed",
+          "number": 26,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallClosed",
+          "oneof": "event"
+        },
+        {
+          "name": "unmapped",
+          "jsonName": "unmapped",
+          "number": 27,
+          "label": "singular",
+          "kind": "string",
+          "oneof": "event",
+          "comment": "A library event this build has no field for."
+        }
+      ],
+      "oneofs": [
+        "event"
+      ]
+    },
+    {
+      "name": "CallMediaRequest",
+      "fullName": "wamux.v1.CallMediaRequest",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "attach",
+          "jsonName": "attach",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAttach",
+          "oneof": "part",
+          "comment": "first, and only once"
+        },
+        {
+          "name": "audio",
+          "jsonName": "audio",
+          "number": 2,
+          "label": "singular",
+          "kind": "bytes",
+          "oneof": "part",
+          "comment": "Dropped in silence when the call's short outbound queue is full. A\ndropped `video` unit answers `command_failed` instead, since the deltas\nafter it refer to it.\none packet, per `attached.audio_format`"
+        },
+        {
+          "name": "video",
+          "jsonName": "video",
+          "number": 3,
+          "label": "singular",
+          "kind": "bytes",
+          "oneof": "part",
+          "comment": "one H.264 Annex-B access unit"
+        },
+        {
+          "name": "start_video",
+          "jsonName": "startVideo",
+          "number": 4,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallStartVideo",
+          "oneof": "part"
+        },
+        {
+          "name": "accept_video_upgrade",
+          "jsonName": "acceptVideoUpgrade",
+          "number": 5,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAcceptVideoUpgrade",
+          "oneof": "part"
+        },
+        {
+          "name": "stop_video",
+          "jsonName": "stopVideo",
+          "number": 6,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallStopVideo",
+          "oneof": "part"
+        },
+        {
+          "name": "request_keyframe",
+          "jsonName": "requestKeyframe",
+          "number": 7,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallRequestKeyframe",
+          "oneof": "part"
+        }
+      ],
+      "oneofs": [
+        "part"
+      ]
+    },
+    {
+      "name": "CallMediaResponse",
+      "fullName": "wamux.v1.CallMediaResponse",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "attached",
+          "jsonName": "attached",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAttached",
+          "oneof": "part",
+          "comment": "always first"
+        },
+        {
+          "name": "audio",
+          "jsonName": "audio",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAudioFrame",
+          "oneof": "part"
+        },
+        {
+          "name": "video",
+          "jsonName": "video",
+          "number": 3,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallVideoFrame",
+          "oneof": "part"
+        },
+        {
+          "name": "event",
+          "jsonName": "event",
+          "number": 4,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallMediaEvent",
+          "oneof": "part"
+        },
+        {
+          "name": "command_failed",
+          "jsonName": "commandFailed",
+          "number": 5,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallCommandFailed",
+          "oneof": "part"
+        }
+      ],
+      "oneofs": [
+        "part"
+      ]
+    },
+    {
+      "name": "CallMediaSetupFailed",
+      "fullName": "wamux.v1.CallMediaSetupFailed",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "reason",
+          "jsonName": "reason",
+          "number": 1,
+          "label": "singular",
+          "kind": "string"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "CallMissed",
       "fullName": "wamux.v1.CallMissed",
       "file": "call.proto",
@@ -2339,6 +3197,84 @@
       "oneofs": []
     },
     {
+      "name": "CallOutboundMediaDropped",
+      "fullName": "wamux.v1.CallOutboundMediaDropped",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "video_access_units",
+          "jsonName": "videoAccessUnits",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "packets",
+          "jsonName": "packets",
+          "number": 2,
+          "label": "singular",
+          "kind": "uint32"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallPeerVideoState",
+      "fullName": "wamux.v1.CallPeerVideoState",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "source",
+          "jsonName": "source",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "call_creator",
+          "jsonName": "callCreator",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "state",
+          "jsonName": "state",
+          "number": 3,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.CallVideoStateKind"
+        },
+        {
+          "name": "state_code",
+          "jsonName": "stateCode",
+          "number": 4,
+          "label": "singular",
+          "kind": "int32",
+          "comment": "set only when state is UNKNOWN"
+        },
+        {
+          "name": "orientation",
+          "jsonName": "orientation",
+          "number": 5,
+          "label": "optional",
+          "kind": "uint32"
+        },
+        {
+          "name": "upgrade_token",
+          "jsonName": "upgradeToken",
+          "number": 6,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallAcceptVideoUpgrade",
+          "comment": "unset when there is nothing to accept"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "CallRaiseHand",
       "fullName": "wamux.v1.CallRaiseHand",
       "file": "call.proto",
@@ -2348,6 +3284,51 @@
           "name": "raised",
           "jsonName": "raised",
           "number": 1,
+          "label": "singular",
+          "kind": "bool"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallReaction",
+      "fullName": "wamux.v1.CallReaction",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "participant",
+          "jsonName": "participant",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "device",
+          "jsonName": "device",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "pid",
+          "jsonName": "pid",
+          "number": 3,
+          "label": "optional",
+          "kind": "uint32"
+        },
+        {
+          "name": "emoji",
+          "jsonName": "emoji",
+          "number": 4,
+          "label": "optional",
+          "kind": "string"
+        },
+        {
+          "name": "removed",
+          "jsonName": "removed",
+          "number": 5,
           "label": "singular",
           "kind": "bool"
         }
@@ -2366,6 +3347,205 @@
           "number": 1,
           "label": "optional",
           "kind": "string"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallRelayAllocateFailed",
+      "fullName": "wamux.v1.CallRelayAllocateFailed",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "error_code",
+          "jsonName": "errorCode",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint32",
+          "comment": "STUN class*100 + number"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallRequestKeyframe",
+      "fullName": "wamux.v1.CallRequestKeyframe",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "immediate",
+          "jsonName": "immediate",
+          "number": 1,
+          "label": "singular",
+          "kind": "bool",
+          "comment": "false lets the library coalesce requests"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallRtcpFeedback",
+      "fullName": "wamux.v1.CallRtcpFeedback",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "packet_type",
+          "jsonName": "packetType",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "fmt",
+          "jsonName": "fmt",
+          "number": 2,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "sender_ssrc",
+          "jsonName": "senderSsrc",
+          "number": 3,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "media_ssrc",
+          "jsonName": "mediaSsrc",
+          "number": 4,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "fci",
+          "jsonName": "fci",
+          "number": 5,
+          "label": "singular",
+          "kind": "bytes"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallRtcpReceived",
+      "fullName": "wamux.v1.CallRtcpReceived",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "packet_types",
+          "jsonName": "packetTypes",
+          "number": 1,
+          "label": "singular",
+          "kind": "bytes",
+          "comment": "one byte per RTCP packet type"
+        },
+        {
+          "name": "sender_ssrc",
+          "jsonName": "senderSsrc",
+          "number": 2,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "referenced_ssrcs",
+          "jsonName": "referencedSsrcs",
+          "number": 3,
+          "label": "repeated",
+          "kind": "uint32"
+        },
+        {
+          "name": "reports_audio",
+          "jsonName": "reportsAudio",
+          "number": 4,
+          "label": "singular",
+          "kind": "bool"
+        },
+        {
+          "name": "reports_video",
+          "jsonName": "reportsVideo",
+          "number": 5,
+          "label": "singular",
+          "kind": "bool"
+        },
+        {
+          "name": "report_blocks",
+          "jsonName": "reportBlocks",
+          "number": 6,
+          "label": "repeated",
+          "kind": "message",
+          "typeName": "wamux.v1.CallRtcpReportBlock"
+        },
+        {
+          "name": "feedback",
+          "jsonName": "feedback",
+          "number": 7,
+          "label": "repeated",
+          "kind": "message",
+          "typeName": "wamux.v1.CallRtcpFeedback"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallRtcpReportBlock",
+      "fullName": "wamux.v1.CallRtcpReportBlock",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "ssrc",
+          "jsonName": "ssrc",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "fraction_lost",
+          "jsonName": "fractionLost",
+          "number": 2,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "cumulative_lost",
+          "jsonName": "cumulativeLost",
+          "number": 3,
+          "label": "singular",
+          "kind": "int32"
+        },
+        {
+          "name": "extended_highest_sequence",
+          "jsonName": "extendedHighestSequence",
+          "number": 4,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "jitter",
+          "jsonName": "jitter",
+          "number": 5,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "last_sender_report",
+          "jsonName": "lastSenderReport",
+          "number": 6,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "delay_since_last_sender_report",
+          "jsonName": "delaySinceLastSenderReport",
+          "number": 7,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "profile_extension",
+          "jsonName": "profileExtension",
+          "number": 8,
+          "label": "singular",
+          "kind": "bytes"
         }
       ],
       "oneofs": []
@@ -2399,6 +3579,45 @@
           "kind": "uint32"
         }
       ],
+      "oneofs": []
+    },
+    {
+      "name": "CallScreenShareChanged",
+      "fullName": "wamux.v1.CallScreenShareChanged",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "participant",
+          "jsonName": "participant",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "screen_share",
+          "jsonName": "screenShare",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallScreenShare"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallStartVideo",
+      "fullName": "wamux.v1.CallStartVideo",
+      "file": "call_media.proto",
+      "comment": "Turn our video on during a call: asks the peer to upgrade an audio call, or\nadds our direction to a call that already carries the peer's video.",
+      "fields": [],
+      "oneofs": []
+    },
+    {
+      "name": "CallStopVideo",
+      "fullName": "wamux.v1.CallStopVideo",
+      "file": "call_media.proto",
+      "fields": [],
       "oneofs": []
     },
     {
@@ -2450,6 +3669,68 @@
           "number": 2,
           "label": "optional",
           "kind": "string"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallVideoFrame",
+      "fullName": "wamux.v1.CallVideoFrame",
+      "file": "call_media.proto",
+      "comment": "One access unit the peer sent.",
+      "fields": [
+        {
+          "name": "data",
+          "jsonName": "data",
+          "number": 1,
+          "label": "singular",
+          "kind": "bytes"
+        },
+        {
+          "name": "keyframe",
+          "jsonName": "keyframe",
+          "number": 2,
+          "label": "singular",
+          "kind": "bool"
+        },
+        {
+          "name": "orientation",
+          "jsonName": "orientation",
+          "number": 3,
+          "label": "singular",
+          "kind": "uint32",
+          "comment": "0..=3, from RTP metadata"
+        },
+        {
+          "name": "timestamp",
+          "jsonName": "timestamp",
+          "number": 4,
+          "label": "singular",
+          "kind": "uint32",
+          "comment": "90 kHz RTP clock"
+        },
+        {
+          "name": "sender",
+          "jsonName": "sender",
+          "number": 5,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "device",
+          "jsonName": "device",
+          "number": 6,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "pid",
+          "jsonName": "pid",
+          "number": 7,
+          "label": "optional",
+          "kind": "uint32"
         }
       ],
       "oneofs": []
@@ -3572,6 +4853,29 @@
       "file": "common.proto",
       "comment": "Empty reply (kept local so the contract needs no well-known-types import).",
       "fields": [],
+      "oneofs": []
+    },
+    {
+      "name": "EndCallRequest",
+      "fullName": "wamux.v1.EndCallRequest",
+      "file": "call_media.proto",
+      "fields": [
+        {
+          "name": "account",
+          "jsonName": "account",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.AccountRef"
+        },
+        {
+          "name": "call_id",
+          "jsonName": "callId",
+          "number": 2,
+          "label": "singular",
+          "kind": "string"
+        }
+      ],
       "oneofs": []
     },
     {
@@ -11638,6 +12942,132 @@
       ]
     },
     {
+      "name": "CallAudioCodecKind",
+      "fullName": "wamux.v1.CallAudioCodecKind",
+      "file": "call_media.proto",
+      "values": [
+        {
+          "name": "CALL_AUDIO_CODEC_KIND_UNSPECIFIED",
+          "number": 0
+        },
+        {
+          "name": "CALL_AUDIO_CODEC_KIND_UNKNOWN",
+          "number": 1
+        },
+        {
+          "name": "CALL_AUDIO_CODEC_KIND_MLOW",
+          "number": 2
+        },
+        {
+          "name": "CALL_AUDIO_CODEC_KIND_OPUS",
+          "number": 3
+        }
+      ]
+    },
+    {
+      "name": "CallAudioFormat",
+      "fullName": "wamux.v1.CallAudioFormat",
+      "file": "call_media.proto",
+      "comment": "The shape of the Opus packets the client sends into this call. It follows the\ncall, not the client: the core relays whatever `audio` holds.",
+      "values": [
+        {
+          "name": "CALL_AUDIO_FORMAT_UNSPECIFIED",
+          "number": 0
+        },
+        {
+          "name": "CALL_AUDIO_FORMAT_STANDARD_OPUS",
+          "number": 1,
+          "comment": "1:1 calls: standard Opus, one SILK wideband frame of 60 ms per packet."
+        },
+        {
+          "name": "CALL_AUDIO_FORMAT_OPUS_IN_MLOW",
+          "number": 2,
+          "comment": "Group calls: CELT Opus carried in MLow's framing, the header rewritten by\nthe client (whatsapp-rust's `packetize_opus_for_mlow`)."
+        }
+      ]
+    },
+    {
+      "name": "CallCloseReason",
+      "fullName": "wamux.v1.CallCloseReason",
+      "file": "call_media.proto",
+      "values": [
+        {
+          "name": "CALL_CLOSE_REASON_UNSPECIFIED",
+          "number": 0
+        },
+        {
+          "name": "CALL_CLOSE_REASON_UNKNOWN",
+          "number": 1
+        },
+        {
+          "name": "CALL_CLOSE_REASON_LOCAL",
+          "number": 2
+        },
+        {
+          "name": "CALL_CLOSE_REASON_RELAY_DISCONNECTED",
+          "number": 3
+        },
+        {
+          "name": "CALL_CLOSE_REASON_SEND_FAILED",
+          "number": 4
+        },
+        {
+          "name": "CALL_CLOSE_REASON_SETUP_FAILED",
+          "number": 5
+        }
+      ]
+    },
+    {
+      "name": "CallCodecDecisionSource",
+      "fullName": "wamux.v1.CallCodecDecisionSource",
+      "file": "call_media.proto",
+      "values": [
+        {
+          "name": "CALL_CODEC_DECISION_SOURCE_UNSPECIFIED",
+          "number": 0
+        },
+        {
+          "name": "CALL_CODEC_DECISION_SOURCE_UNKNOWN",
+          "number": 1
+        },
+        {
+          "name": "CALL_CODEC_DECISION_SOURCE_NEGOTIATED",
+          "number": 2
+        },
+        {
+          "name": "CALL_CODEC_DECISION_SOURCE_CONTENT",
+          "number": 3
+        }
+      ]
+    },
+    {
+      "name": "CallGroupControlKind",
+      "fullName": "wamux.v1.CallGroupControlKind",
+      "file": "call_media.proto",
+      "values": [
+        {
+          "name": "CALL_GROUP_CONTROL_KIND_UNSPECIFIED",
+          "number": 0
+        },
+        {
+          "name": "CALL_GROUP_CONTROL_KIND_UNKNOWN",
+          "number": 1
+        },
+        {
+          "name": "CALL_GROUP_CONTROL_KIND_UPDATE",
+          "number": 2
+        },
+        {
+          "name": "CALL_GROUP_CONTROL_KIND_EPOCH",
+          "number": 3
+        },
+        {
+          "name": "CALL_GROUP_CONTROL_KIND_REACTION",
+          "number": 4
+        }
+      ]
+    },
+    {
       "name": "CallLinkMedia",
       "fullName": "wamux.v1.CallLinkMedia",
       "file": "call.proto",
@@ -11781,6 +13211,41 @@
         {
           "name": "CALL_LOG_TYPE_VOICE_CHAT",
           "number": 4
+        }
+      ]
+    },
+    {
+      "name": "CallSilenceReason",
+      "fullName": "wamux.v1.CallSilenceReason",
+      "file": "call_media.proto",
+      "values": [
+        {
+          "name": "CALL_SILENCE_REASON_UNSPECIFIED",
+          "number": 0
+        },
+        {
+          "name": "CALL_SILENCE_REASON_UNKNOWN",
+          "number": 1
+        },
+        {
+          "name": "CALL_SILENCE_REASON_NO_DECODER_FOR_NEGOTIATED_CODEC",
+          "number": 2
+        },
+        {
+          "name": "CALL_SILENCE_REASON_AUTHENTICATION_FAILING",
+          "number": 3
+        },
+        {
+          "name": "CALL_SILENCE_REASON_UNEXPECTED_PAYLOAD_TYPE",
+          "number": 4
+        },
+        {
+          "name": "CALL_SILENCE_REASON_CODEC_REJECTING_FRAMES",
+          "number": 5
+        },
+        {
+          "name": "CALL_SILENCE_REASON_CODEC_FLAPPING",
+          "number": 6
         }
       ]
     },
@@ -12489,7 +13954,7 @@
         {
           "name": "MISSED_CALL_REASON_REMOTE",
           "number": 3,
-          "comment": "A terminate for a call never answered. Needs the library's `voip-control`\nfeature, which this build does not enable."
+          "comment": "A terminate for a call never answered."
         }
       ]
     },

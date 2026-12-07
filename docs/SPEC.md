@@ -97,10 +97,12 @@ are noted here.
   learned (`FailedPrecondition` without it); the core never resolves it itself.
   `GetPushName` takes an `AccountRef`: it is the account's OWN name, the getter
   that pairs with `SetPushName`.
-- **CallService**: `RejectCall` declines an incoming call with one fire-and-forget
-  `<call><reject/></call>` stanza (success means it was sent). `peer` and
-  `call_creator` come from the `CallEvent` (`from`, `call_creator`); an empty
-  `call_id` is `InvalidArgument`. Placing and answering calls are not offered.
+- **CallService** (`call_media.proto`): `RejectCall` declines an incoming call
+  with one fire-and-forget `<call><reject/></call>` stanza (success means it was
+  sent). `peer` and `call_creator` come from the `CallEvent` (`from`,
+  `call_creator`); an empty `call_id` is `InvalidArgument`. `AcceptCall`,
+  `CallMedia` (bidirectional) and `EndCall` answer a call and relay its media
+  (see Calls below). Placing calls is not offered.
 - **AdminService**: Prometheus metrics and the daemon's liveness/readiness check
   (see Notable constraints).
 - **Identity (LID<->PN)**: `InboundMessage.sender_alt`/`recipient_alt` relay the
@@ -108,6 +110,46 @@ are noted here.
   live client, cache-aside) and `ContactService.ListLidMappings` (storage-side,
   works disconnected) read the mapping the library keeps. The core only reports
   pairs the client already learned: no lookup policy, no guessing (issue #1).
+
+## Calls (#304)
+The library's media stack runs the relay transport; the core links no codec
+(`voip-encoded`) and moves packets between the library's ports and one gRPC
+stream.
+
+- **Offers** (`state/ringing_offers.rs`). Answering needs the very
+  `IncomingCall` the library dispatched, so each ringing offer is kept in memory
+  per account, fed inline from the publisher (an offer is answerable before any
+  subscriber reads its event). It leaves on the caller's terminate, a missed or
+  resolved-elsewhere event, a disconnect, a logout, a successful `RejectCall`,
+  or once handed to the engine; the account holds at most 32, as a memory guard.
+  An unknown `call_id` or another `call_creator` is `NotFound`; video on an
+  audio offer is `FailedPrecondition` and leaves the offer.
+- **Engine seam** (`domain/call_engine.rs`). `LibraryCallEngine` answers through
+  `client.voip()` with encoded audio; the socket suites use a fake.
+- **Answer plan** (`answer_plan`). A 1:1 call negotiates standard Opus, a group
+  call Opus in MLow's framing (in standard Opus the phones of a group play
+  nothing, measured live); `CallAttached.audio_format` tells every stream which,
+  and building the packets is the client's. A group invitation with no media
+  block and no relay in its roster is first accepted on its own
+  (`preaccept_group_invite`, `accept_group_invite`): without that the server
+  never acknowledged the library's accept and the call timed out (measured
+  live). The core adds no wait: the library's `accept` waits for the relay,
+  10 s at most.
+- **Holder** (`state/call_holder.rs`). One stream holds a call; a newer one takes
+  it over and the older ends `Aborted`. The grace stated in `AcceptCall` runs
+  from the answer and from each time the holding stream ends (a takeover is not
+  an end); 0 ends the call with its stream, and then the first stream is awaited
+  without bound. A client may half-close its side and keep listening.
+- **Backpressure.** Every queue is bounded and every hand-off is a `try_send`.
+  Inbound media with no holder, or not asked for, is drained and discarded; a
+  slow holder loses frames first, with room reserved for events and command
+  failures. Events with no holder are discarded too. Outbound audio that finds
+  its queue full is dropped; a dropped video unit answers `command_failed`.
+- **End.** The call forgets itself when the library's media task finishes, the
+  pending events reach the holder, and its stream ends cleanly. `EndCall`, the
+  grace running out, `DisconnectAccount`, `Logout`, `DeleteAccount` and daemon
+  shutdown hang up, before the client closes, so the peer is told. Dropping the
+  library's call handle would not end the call.
 
 ## Multi-account runtime (`state/`)
 - `AccountRegistry` is the shared state every service is built with (an `Arc`).

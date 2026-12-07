@@ -70,7 +70,14 @@ See [`docs/SPEC.md`](SPEC.md) for the technical design.
     (with the server-side reaction and poll tallies), vote in channel polls, read
     back the account's own reactions and votes, subscribe to live updates, follow,
     unfollow and mute a channel, create one.
-12. **Admin**: metrics and a liveness/readiness check over the socket.
+12. **Calls**: answer a ringing call (a 1:1 call or a group invitation), with
+    audio or audio and video, and relay its media over one stream per call:
+    audio in 60 ms packets at 16 kHz (standard Opus on a 1:1 call, Opus in
+    MLow's framing on a group call, where the phones send MLow) and H.264
+    Annex-B access units, verbatim both ways, no codec in the core. Add, accept and stop video mid-call, ask for a
+    keyframe, hang up, or reject. A dropped stream may come back within a grace
+    the client states.
+13. **Admin**: metrics and a liveness/readiness check over the socket.
 
 The complete, current contract is
 [`crates/wamux-proto/proto/`](../crates/wamux-proto/proto/).
@@ -102,9 +109,11 @@ without a socket.
 Real pairing and delivery need live WhatsApp credentials and are exercised manually.
 
 ## Out of scope
-HTTP/auth/permissions edge; message-history persistence; placing or answering
-voice/video calls (call signaling reaches the edge as events, and the edge can
-reject one with `CallService.RejectCall`);
+HTTP/auth/permissions edge; message-history persistence; placing voice/video
+calls and creating or joining call links; joining a group call without an
+invitation; encoding, decoding, transcoding or pacing call media (the client's);
+muting, raising a hand, reacting or sharing the screen as commands (what others
+do of these arrives as call media events);
 community management (community data reaches the edge only through group metadata
 and events); administering a channel (editing it, its picture, its admins,
 deleting it) and posting to one; sending interactive (button/list)

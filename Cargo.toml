@@ -42,6 +42,8 @@ anyhow = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+# The channel type the library's call ports are made of (#304).
+async-channel = "2.5"
 bytes = "1"
 # #77: resolves `socket_group` by name through NSS (`Group::from_name`), which
 # std does not offer. No default features: only `user` and `fs` (the daemon's own
@@ -88,6 +90,9 @@ whatsapp-rust = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326
     "ureq-client",
     "tokio-native",
     "signal",
+    # Calls (#304): codec payloads pass through, so no codec is linked.
+    "voip-encoded",
+    "voip-relay-native",
 ] }
 whatsapp-rust-tokio-transport = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa" }
 whatsapp-rust-ureq-http-client = { git = "https://github.com/oxidezap/whatsapp-rust", rev = "f326af669b36263a23ecbf682ab64580098b1faa" }

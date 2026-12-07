@@ -14,6 +14,7 @@
 mod common;
 
 mod account_listing;
+mod call_media;
 mod call_service;
 mod contact_service;
 mod group_service;

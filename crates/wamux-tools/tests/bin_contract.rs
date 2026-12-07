@@ -19,6 +19,7 @@ const DEST: &str = "5500000000000@s.whatsapp.net";
 /// is feature-gated and checked by the grep gate instead).
 const ACCOUNT_BINS: &[(&str, &str)] = &[
     ("backfill", env!("CARGO_BIN_EXE_backfill")),
+    ("call_player_live", env!("CARGO_BIN_EXE_call_player_live")),
     ("chat_state_live", env!("CARGO_BIN_EXE_chat_state_live")),
     ("e2e_all", env!("CARGO_BIN_EXE_e2e_all")),
     ("e2e_destructive", env!("CARGO_BIN_EXE_e2e_destructive")),
@@ -42,8 +43,9 @@ const ACCOUNT_BINS: &[(&str, &str)] = &[
     ("set_pfp", env!("CARGO_BIN_EXE_set_pfp")),
 ];
 
-/// Every binary that writes to someone else's chat.
+/// Every binary that writes to someone else's chat or answers their call.
 const SENDING_BINS: &[(&str, &str)] = &[
+    ("call_player_live", env!("CARGO_BIN_EXE_call_player_live")),
     ("e2e_all", env!("CARGO_BIN_EXE_e2e_all")),
     ("e2e_destructive", env!("CARGO_BIN_EXE_e2e_destructive")),
     ("poll_live", env!("CARGO_BIN_EXE_poll_live")),

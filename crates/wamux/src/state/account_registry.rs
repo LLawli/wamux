@@ -330,6 +330,8 @@ impl AccountRegistry {
         if !client.is_socket_connected() {
             return Err(WamuxError::NotConnected);
         }
+        // Before the unlink, which closes the session the hang-up goes out on.
+        handle.end_calls().await;
         // The report is observation, not an error: the deregistration IQ is
         // best-effort and the local session is torn down whatever it says, so
         // the RPC succeeds either way. A failed IQ means the server may still

@@ -7,6 +7,7 @@ use tonic::transport::server::Router;
 use tower::layer::util::{Identity, Stack};
 
 use crate::config::Config;
+use crate::domain::call_engine::{CallEngine, LibraryCallEngine};
 use crate::observe::{KnownMethods, RequestObserveLayer};
 use crate::proto::v1::account_service_server::AccountServiceServer;
 use crate::proto::v1::admin_service_server::AdminServiceServer;
@@ -43,6 +44,17 @@ pub fn build_router(
     config: &Config,
     shutdown: Shutdown,
 ) -> ObservedRouter {
+    build_router_with_calls(registry, config, shutdown, Arc::new(LibraryCallEngine))
+}
+
+/// `build_router` with the engine that answers calls (#304): the socket suites
+/// pass a fake one.
+pub fn build_router_with_calls(
+    registry: Arc<AccountRegistry>,
+    config: &Config,
+    shutdown: Shutdown,
+    call_engine: Arc<dyn CallEngine>,
+) -> ObservedRouter {
     // Render handle for AdminService.GetMetrics; also installs the global
     // recorder the observability layer below feeds.
     let prometheus = crate::observe::prometheus_handle();
@@ -58,7 +70,7 @@ pub fn build_router(
             AccountSvc::new(registry.clone()).with_shutdown(shutdown.clone()),
         ))
         .add_service(EventServiceServer::new(
-            EventSvc::new(registry.clone()).with_shutdown(shutdown),
+            EventSvc::new(registry.clone()).with_shutdown(shutdown.clone()),
         ))
         .add_service(MessagingServiceServer::new(MessagingSvc::new(
             registry.clone(),
@@ -75,7 +87,11 @@ pub fn build_router(
             registry.clone(),
         )))
         .add_service(ContactServiceServer::new(ContactSvc::new(registry.clone())))
-        .add_service(CallServiceServer::new(CallSvc::new(registry.clone())))
+        .add_service(CallServiceServer::new(
+            CallSvc::new(registry.clone())
+                .with_engine(call_engine)
+                .with_shutdown(shutdown),
+        ))
         .add_service(AdminServiceServer::new(AdminSvc::new(
             registry.clone(),
             prometheus,
