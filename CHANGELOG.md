@@ -43,8 +43,13 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 - **`missed` events for calls that ended unanswered** (#304): with the
   library's call control now enabled, a `CallEvent` with the `missed` action
   and reason `MISSED_CALL_REASON_REMOTE` also arrives when a ringing call ends
-  before anyone answers it, and a call answered or declined on another device
-  surfaces as a `raw` event of kind `CallEndedElsewhere`.
+  before anyone answers it.
+- **`ended_elsewhere` events for calls taken on another device** (#310): a call
+  ringing the account that is accepted or rejected on another of its devices
+  arrives as a `CallEvent` with the `ended_elsewhere` action, whose `outcome` is
+  `ELSEWHERE_OUTCOME_ACCEPTED` or `ELSEWHERE_OUTCOME_REJECTED`; the offer can no
+  longer be answered. On the unreleased main it arrived as a `raw` event of kind
+  `CallEndedElsewhere`; no published release changes. Additive: no client breaks.
 
 ### Changed
 
