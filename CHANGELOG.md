@@ -37,9 +37,8 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   CELT Opus in MLow's framing on a group call (the client rewrites the packet
   header). The phones of a group call send MLow, tagged per frame. A group
   invitation that carries no relay is accepted ahead of the media answer.
-  Known issues: in a group call sometimes only one participant hears the
-  account's media (#306), and an answer can time out when a relay endpoint
-  arrives with `xtoken_id`, which the library cannot parse yet (#307).
+  Known issue: in a group call sometimes only one participant hears the
+  account's media (#306).
 - **`missed` events for calls that ended unanswered** (#304): with the
   library's call control now enabled, a `CallEvent` with the `missed` action
   and reason `MISSED_CALL_REASON_REMOTE` also arrives when a ringing call ends
@@ -53,8 +52,12 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ### Changed
 
-- **whatsapp-rust v0.8.0** (`f326af66`, #303), still pinned by git `rev`. No
-  proto change.
+- **whatsapp-rust `694e818`** (#303, #312), past v0.8.0 and still pinned by git
+  `rev`. No proto change. In group calls, answering no longer times out when a
+  relay endpoint names its token `xtoken_id` (#307), and starting video in a
+  call that began as voice sends it (#308). The library's new events for
+  scheduled messages, on-demand full history and companion code requests arrive
+  as `raw`; the `raw` form of a scheduled reveal omits the key (#313).
 - **An app-state snapshot is committed in one transaction** (#303), on every
   engine: the collection's old mutation MACs, the new ones and its version
   become visible together, so a crash cannot leave a new version over stale

@@ -39,6 +39,7 @@ overrides landed in #104 (2026-10-03), after the storage rewrite (#65).
 | `commit_patch_with_labels` | AppSyncStore | default | Delegates to `commit_patch`, which both engines override with one transaction, and drops the label commit: a materialized label projection would be business state in a relay (#303). |
 | `set_version_with_labels` | AppSyncStore | default | Delegates to `set_version` and drops the label commit, for the same reason as `commit_patch_with_labels`. |
 | `read_chat_labels` | AppSyncStore | default | Answers `Uninitialized`, which is true: wamux stores no label projection. The library withholds a conflict baseline for labels only on `Partial`, so no sync is blocked (#303). |
+| `read_all_chat_labels` | AppSyncStore | default | Like `read_chat_labels`: answers `Uninitialized`, because wamux stores no label projection (#303). |
 | `put_lid_mappings` | ProtocolStore | override | One transaction per batch (#104): one connection and one commit instead of one per row, and all-or-nothing, which the flush already assumes (it clears `dirty` only after the whole batch returns `Ok`). |
 | `delete_expired_base_keys` | ProtocolStore | override | The default is `Ok(0)`, and the keepalive sweep calls it every cycle with a one-hour cutoff: `base_keys` was never pruned. |
 | `update_device_lists` | ProtocolStore | override | One transaction per batch (#104): one connection and one commit instead of one per row, and all-or-nothing, which the flush already assumes (it clears `dirty` only after the whole batch returns `Ok`). |
@@ -60,6 +61,7 @@ overrides landed in #104 (2026-10-03), after the storage rewrite (#65).
 | `delete_pending_inbound_if` | ProtocolStore | default | Hook-only, like `read_pending_inbound_bounded`: fails closed. |
 | `insert_pending_batch_if_missing` | ProtocolStore | default | Hook-only, and the library calls it only when `supports_pending_insert_batch()` is true, which it is not on the default: never reached. If it were, the default fails closed. |
 | `delete_pending_inbound_batch_if` | ProtocolStore | default | Hook-only, like `read_pending_inbound_bounded`. The default answers `None` ("no batch form"), and the caller then cleans the rows one by one. |
+| `store_scheduled_sent_message` | ProtocolStore | default | Reached only when the daemon sends a scheduled message, which it does not expose. The default reads through `get_sent_message` and stores through `store_sent_message`, both implemented, with the usual retry expiry. |
 | `snapshot_db` | DeviceStore | default | A debugging snapshot of the database to a file, on library request. The relay writes no files of its own; the operator backs the store up. |
 | `resource_report` | DeviceStore | default | "Not reported" is accurate: the engines do not introspect their memory. |
 | `maintenance` | DeviceStore | override | SQLite: `PRAGMA analysis_limit = 400`, `PRAGMA optimize` and `PRAGMA wal_checkpoint(TRUNCATE)`, a busy checkpoint skipped, not failed (#104). Postgres: nothing, autovacuum does the upkeep. |
