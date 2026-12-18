@@ -81,8 +81,8 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 # metrics facade + Prometheus exposition. Rendered over the socket by AdminService;
 # default features off to drop the HTTP/TCP listener and push-gateway (no TCP here).
-metrics = "0.24"
-metrics-exporter-prometheus = { version = "0.18", default-features = false }
+metrics = "0.25"
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
 # http-body Body/Frame traits for the per-request observability tower layer (wraps
 # the response body to read the grpc-status trailer at end-of-stream).
 http-body = "1"

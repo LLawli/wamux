@@ -71,6 +71,7 @@ fn blocklist_entry_keeps_jid_and_seconds() {
     let entry = BlocklistEntry {
         jid: lib_jid("169815004184633@lid"),
         timestamp: Some(1_760_000_000),
+        username: None,
     };
     assert_eq!(
         blocklist_entry_of(&entry),
@@ -88,6 +89,7 @@ fn blocklist_entry_without_t_leaves_timestamp_unset() {
     let entry = BlocklistEntry {
         jid: lib_jid("5511999000111@s.whatsapp.net"),
         timestamp: None,
+        username: None,
     };
     let rendered = blocklist_entry_of(&entry);
     assert_eq!(rendered.timestamp, None);
@@ -104,6 +106,7 @@ fn blocklist_entry_past_i64_leaves_timestamp_unset() {
     let entry = BlocklistEntry {
         jid: lib_jid("169815004184633@lid"),
         timestamp: Some(u64::MAX),
+        username: None,
     };
     assert_eq!(blocklist_entry_of(&entry).timestamp, None);
 }
