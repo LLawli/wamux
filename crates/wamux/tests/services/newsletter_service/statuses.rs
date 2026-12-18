@@ -7,7 +7,7 @@ use wamux::proto::v1 as pb;
 
 use crate::common;
 use crate::common::mock_wire::{account_ref, iqs_in, sent_iq};
-use crate::newsletter_service::captured::{CHANNEL, VOTED_POLL};
+use crate::newsletter_service::captured::{CHANNEL, VOTED_POLL, live_updates};
 use crate::newsletter_service::harness::{
     Fixture, MEX, NEWSLETTER, call_every_rpc, fixture, option_hash,
 };
@@ -99,6 +99,10 @@ async fn every_iq_rpc_relays_a_server_refusal_as_permission_denied() {
 /// after the refused ones. The websocket is ordered, so once it lands, anything
 /// the refused calls had sent would be there too.
 async fn assert_only_the_probe_was_sent(f: &mut Fixture, newsletter_iqs: usize, mex_iqs: usize) {
+    // The library refuses an answer with no `duration` (WA Web's parser does),
+    // so the probe's answer is the captured one.
+    f.mock
+        .answer_iq(NEWSLETTER, "set", "live_updates", live_updates());
     f.channels
         .subscribe_newsletter_live_updates(f.jid_request(CHANNEL))
         .await
