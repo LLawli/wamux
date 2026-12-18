@@ -52,12 +52,19 @@ may change in a minor release. Breaking changes are marked **Breaking** under
 
 ### Changed
 
-- **whatsapp-rust `694e818`** (#303, #312), past v0.8.0 and still pinned by git
-  `rev`. No proto change. In group calls, answering no longer times out when a
-  relay endpoint names its token `xtoken_id` (#307), and starting video in a
-  call that began as voice sends it (#308). The library's new events for
-  scheduled messages, on-demand full history and companion code requests arrive
-  as `raw`; the `raw` form of a scheduled reveal omits the key (#313).
+- **whatsapp-rust `8574c26`, the v0.9.0 release** (#303, #312, #317), still
+  pinned by git `rev`, with `metrics` 0.25 and `metrics-exporter-prometheus`
+  0.19 (the daemon's own recorder has to share the library's `metrics` major, or
+  the library's counters reach nothing). No proto change. In group calls,
+  answering no longer times out when a relay endpoint names its token
+  `xtoken_id` (#307), and starting video in a call that began as voice sends it
+  (#308); the release also brings its group roster, retry and dead-connection
+  fixes. `SubscribeNewsletterLiveUpdates` now fails when the server's answer
+  carries no `duration` of 30 to 600 seconds, where it used to invent 300; the
+  real server answers 90. The library's new events (scheduled messages,
+  on-demand full history, companion code requests, chat themes, chat
+  assignments, usernames, contact notes) still arrive as `raw`; the `raw` form
+  of a scheduled reveal omits the key (#313).
 - **An app-state snapshot is committed in one transaction** (#303), on every
   engine: the collection's old mutation MACs, the new ones and its version
   become visible together, so a crash cannot leave a new version over stale
