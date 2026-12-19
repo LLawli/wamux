@@ -63,6 +63,8 @@ message BlocklistEntry {
   Jid jid = 1;
   // The server's `t`, unix seconds. Unset when the server sent none.
   optional int64 timestamp = 2;
+  // The blocked account's bare username, when the server names the entry by one (#320).
+  optional string username = 3;
 }
 
 message GetBlocklistResponse {

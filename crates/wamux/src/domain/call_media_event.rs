@@ -153,7 +153,17 @@ fn report_event(event: &CallEvent) -> Wire {
             video_access_units: *video_access_units,
             packets: *packets,
         }),
+        CallEvent::PeerMuteChanged { participant, muted } => {
+            Wire::PeerMuteChanged(peer_mute_changed(participant, *muted))
+        }
         _ => audio_health_event(event),
+    }
+}
+
+fn peer_mute_changed(participant: &Jid, muted: bool) -> pb::CallPeerMuteChanged {
+    pb::CallPeerMuteChanged {
+        participant: relay_lib_jid(participant),
+        muted,
     }
 }
 
@@ -316,3 +326,7 @@ fn rtcp_feedback(feedback: &MediaRtcpFeedback) -> pb::CallRtcpFeedback {
 #[cfg(test)]
 #[path = "call_media_event_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "call_media_event_mute_tests.rs"]
+mod mute_tests;

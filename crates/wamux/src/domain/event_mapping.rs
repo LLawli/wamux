@@ -3,6 +3,7 @@
 //! `raw_message`; the typed fields are conveniences for the edge.
 
 mod message_projection;
+mod v090_events;
 
 use wacore::types::events::{Event, LoggedOut, Receipt, TemporaryBan};
 use wacore::types::presence::PresenceStatus;
@@ -263,7 +264,9 @@ pub fn map_event(event: &Event) -> Vec<pb::event_envelope::Event> {
         // is #[non_exhaustive], so this arm is load-bearing for a variant the
         // lib adds in a minor release, not only for the ones we chose not to
         // type.
-        other => one(Pb::Raw(raw_event_of(other))),
+        other => {
+            one(v090_events::typed_event_of(other).unwrap_or_else(|| Pb::Raw(raw_event_of(other))))
+        }
     }
 }
 
@@ -485,3 +488,6 @@ mod wrapper_tests;
 #[cfg(test)]
 #[path = "event_mapping_sound_sticker_tests.rs"]
 mod sound_sticker_tests;
+#[cfg(test)]
+#[path = "event_mapping_username_tests.rs"]
+mod username_tests;

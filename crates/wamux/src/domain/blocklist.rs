@@ -62,9 +62,14 @@ pub(crate) fn blocklist_entry_of(entry: &BlocklistEntry) -> pb::BlocklistEntry {
     pb::BlocklistEntry {
         jid: relay_lib_jid(&entry.jid),
         timestamp: entry.timestamp.and_then(|t| i64::try_from(t).ok()),
+        username: entry.username.as_ref().map(ToString::to_string),
     }
 }
 
 #[cfg(test)]
 #[path = "blocklist_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "blocklist_username_tests.rs"]
+mod username_tests;
