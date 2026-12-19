@@ -140,6 +140,12 @@ message InboundMessage {
   // fetches it like any audio. The format is whatever the sender uploaded
   // (Ogg/Opus from the official apps); the core does not inspect it.
   MediaDescriptor sticker_audio = 25;
+  // The bare handles the envelope carried (#320), without the display-only
+  // `@`. `sender_username` names `sender`; `recipient_username` names the peer
+  // of our own one-to-one message synced from another device. Unset when the
+  // stanza carried none.
+  optional string sender_username = 26;
+  optional string recipient_username = 27;
 }
 
 // A received sticker pack, as its StickerPackMessage states it. The pack is ONE
@@ -1057,8 +1063,179 @@ message EventEnvelope {
     LabelSublistUpdate label_sublist = 38;      // #215
     CallLogHistory call_log_history = 39;       // #215
     ReachoutTimelockUpdate reachout_timelock = 40;  // #215
+    ChatThemeUpdate chat_theme = 41;                // #320
+    BusinessNotice business_notice = 42;            // #320
+    UsernameNotice username_notice = 43;            // #320
     RawEvent raw = 99;
   }
+}
+
+// A participant set or cleared the shared theme of a chat (#320). The
+// library delivers it in addition to the message that carried the setting,
+// and keeps no theme state: applying and ordering it (by
+// `setting_timestamp_ms`) is the edge's job.
+message ChatThemeUpdate {
+  Jid chat = 1;
+  // The peer in a DM, the participant in a group, or this account when another
+  // of its devices set it (see `is_from_me`).
+  Jid sender = 2;
+  string message_id = 3;           // the protocol message that carried the setting
+  int64 timestamp = 4;             // the stanza's, unix milliseconds
+  // `settingTimestampMs` as carried, the ordering key between competing
+  // changes. Unset when the sender omitted it.
+  optional int64 setting_timestamp_ms = 5;
+  bool clear_theme = 6;
+  // Unset on a clear, and when the setting carried no usable color scheme or
+  // wallpaper.
+  ChatTheme theme = 7;
+  bool is_from_me = 8;
+}
+
+message ChatTheme {
+  optional string color_scheme_id = 1;
+  ChatWallpaper wallpaper = 2;
+}
+
+message ChatWallpaper {
+  oneof kind {
+    DefaultWallpaper default_wallpaper = 1;
+    SolidWallpaper solid = 2;
+    StockWallpaper stock = 3;
+    CustomWallpaper custom = 4;
+    AnimatedWallpaper animated = 5;
+    // A wallpaper kind this build has no field for: the library's variant name.
+    string unmapped = 6;
+  }
+}
+
+message DefaultWallpaper { bool doodle_enabled = 1; }
+
+message SolidWallpaper {
+  uint32 background_light_argb = 1;
+  uint32 background_dark_argb = 2;
+  bool doodle_enabled = 3;
+  optional uint32 doodle_light_argb = 4;
+  optional uint32 doodle_dark_argb = 5;
+}
+
+message StockWallpaper {
+  string stock_image_id = 1;       // an opaque catalog string, e.g. "00002"
+  optional float dim_level = 2;    // 0.0 to 1.0
+}
+
+// An uploaded image by its encrypted-media reference. `media_key` decrypts it:
+// it crosses because the same key already rides in the carrying message's
+// `raw_message`.
+message CustomWallpaper {
+  string direct_path = 1;
+  bytes media_key = 2;
+  bytes file_enc_sha256 = 3;
+  bytes file_sha256 = 4;
+  optional float dim_level = 5;
+}
+
+message AnimatedWallpaper {
+  string animated_wallpaper_id = 1;
+  optional float dim_level = 2;
+}
+
+// WhatsApp Business changes synced from a linked device (#320). Each carries
+// `from_full_sync`: true when the library dispatched it while replaying a full
+// sync, not as a live change.
+message BusinessNotice {
+  oneof notice {
+    NoteEdit note_edit = 10;
+    DeviceAgentUpdate device_agent = 11;
+    ChatAssignmentUpdate chat_assignment = 12;
+  }
+}
+
+enum NoteType {
+  NOTE_TYPE_UNSPECIFIED = 0;  // the mutation named none
+  NOTE_TYPE_UNSTRUCTURED = 1;
+  NOTE_TYPE_STRUCTURED = 2;
+}
+
+// A contact note was created, edited or deleted (`note_edit` mutation).
+message NoteEdit {
+  string id = 1;                        // the note's index key, not a jid
+  // The mutation's action time when it carried one, otherwise the local
+  // dispatch time (unix milliseconds). `action_timestamp` is the mutation's
+  // own, unset when absent.
+  int64 timestamp = 2;
+  optional int64 action_timestamp = 3;
+  NoteType type = 4;
+  Jid chat = 5;                         // unset when the mutation named none or not a jid
+  optional int64 created_at = 6;
+  optional bool deleted = 7;
+  optional string unstructured_content = 8;
+  bool from_full_sync = 9;
+}
+
+message BusinessAgent {
+  string id = 1;
+  string name = 2;
+  optional int32 device_id = 3;         // unset when the record has none; 0 is the primary device
+  bool deleted = 4;
+  bool is_me = 5;
+}
+
+message DeviceAgentUpdate {
+  string agent_id = 1;
+  BusinessAgent agent = 2;              // unset on a hard removal; a soft delete keeps it
+  bool from_full_sync = 3;
+}
+
+message ChatAssignmentUpdate {
+  Jid chat = 1;
+  optional string agent_id = 2;         // unset on an unassignment
+  bool from_full_sync = 3;
+}
+
+// Username notifications (#320). The same notification also arrives as a
+// `MexNotification`.
+message UsernameNotice {
+  oneof notice {
+    UsernameSet set = 10;
+    UsernameDelete delete = 11;
+    OwnUsernameUpdate own = 12;
+  }
+}
+
+// Another account set or changed its username.
+message UsernameSet {
+  Jid lid = 1;
+  string username = 2;                  // the bare handle, without `@`
+  Jid from = 3;
+  optional string stanza_id = 4;
+  optional string offline = 5;          // set on a backlog replay, verbatim
+}
+
+// Another account removed its username.
+message UsernameDelete {
+  Jid lid = 1;
+  optional string display_name = 2;     // what WhatsApp shows for it now, when sent
+  Jid from = 3;
+  optional string stanza_id = 4;
+  optional string offline = 5;
+}
+
+// This account's own username settings changed, for example from another
+// device. Only for this account's own LID.
+message OwnUsernameUpdate {
+  Jid lid = 1;
+  OwnUsernameInfo info = 2;             // unset when the server left them out
+  Jid from = 3;
+  optional string stanza_id = 4;
+  optional string offline = 5;
+}
+
+// A unset field was removed or never sent.
+message OwnUsernameInfo {
+  optional string username = 1;
+  optional string state = 2;            // ACTIVE or RESERVED
+  optional string key = 3;              // the key guarding lookups by handle
+  optional string context = 4;          // why it changed; REVOKED is the server taking it away
 }
 
 service EventService {

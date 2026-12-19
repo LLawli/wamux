@@ -149,6 +149,9 @@ fn event_kind(envelope: &pb::EventEnvelope) -> &'static str {
         Some(Event::LabelSublist(_)) => "label_sublist",
         Some(Event::CallLogHistory(_)) => "call_log_history",
         Some(Event::ReachoutTimelock(_)) => "reachout_timelock",
+        Some(Event::ChatTheme(_)) => "chat_theme",
+        Some(Event::BusinessNotice(_)) => "business_notice",
+        Some(Event::UsernameNotice(_)) => "username_notice",
         Some(Event::Raw(raw)) => raw_kind(raw),
         None => "empty",
     }

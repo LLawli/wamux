@@ -80,6 +80,7 @@ fn blocklist_entry_keeps_jid_and_seconds() {
                 value: "169815004184633@lid".to_string()
             }),
             timestamp: Some(1_760_000_000),
+            username: None,
         }
     );
 }

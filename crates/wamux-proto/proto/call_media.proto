@@ -167,6 +167,13 @@ message CallPeerVideoState {
   CallAcceptVideoUpgrade upgrade_token = 6; // unset when there is nothing to accept
 }
 
+// A peer of a direct call, or one participant of a group call, announced its
+// microphone state (#320). Only authenticated senders raise it.
+message CallPeerMuteChanged {
+  Jid participant = 1;
+  bool muted = 2;
+}
+
 message CallAudioFormatMismatch {
   uint32 expected_rate = 1;
   repeated uint32 received_rates = 2;
@@ -323,6 +330,7 @@ message CallMediaEvent {
     CallClosed closed = 26;
     // A library event this build has no field for.
     string unmapped = 27;
+    CallPeerMuteChanged peer_mute_changed = 28;  // #320
   }
 }
 

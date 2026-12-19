@@ -1107,6 +1107,28 @@
       "oneofs": []
     },
     {
+      "name": "AnimatedWallpaper",
+      "fullName": "wamux.v1.AnimatedWallpaper",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "animated_wallpaper_id",
+          "jsonName": "animatedWallpaperId",
+          "number": 1,
+          "label": "singular",
+          "kind": "string"
+        },
+        {
+          "name": "dim_level",
+          "jsonName": "dimLevel",
+          "number": 2,
+          "label": "optional",
+          "kind": "float"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "AppStateSyncFailedInfo",
       "fullName": "wamux.v1.AppStateSyncFailedInfo",
       "file": "events.proto",
@@ -1370,6 +1392,58 @@
           "label": "optional",
           "kind": "int64",
           "comment": "The server's `t`, unix seconds. Unset when the server sent none."
+        },
+        {
+          "name": "username",
+          "jsonName": "username",
+          "number": 3,
+          "label": "optional",
+          "kind": "string",
+          "comment": "The blocked account's bare username, when the server names the entry by one (#320)."
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "BusinessAgent",
+      "fullName": "wamux.v1.BusinessAgent",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "id",
+          "jsonName": "id",
+          "number": 1,
+          "label": "singular",
+          "kind": "string"
+        },
+        {
+          "name": "name",
+          "jsonName": "name",
+          "number": 2,
+          "label": "singular",
+          "kind": "string"
+        },
+        {
+          "name": "device_id",
+          "jsonName": "deviceId",
+          "number": 3,
+          "label": "optional",
+          "kind": "int32",
+          "comment": "unset when the record has none; 0 is the primary device"
+        },
+        {
+          "name": "deleted",
+          "jsonName": "deleted",
+          "number": 4,
+          "label": "singular",
+          "kind": "bool"
+        },
+        {
+          "name": "is_me",
+          "jsonName": "isMe",
+          "number": 5,
+          "label": "singular",
+          "kind": "bool"
         }
       ],
       "oneofs": []
@@ -1476,6 +1550,44 @@
         }
       ],
       "oneofs": []
+    },
+    {
+      "name": "BusinessNotice",
+      "fullName": "wamux.v1.BusinessNotice",
+      "file": "events.proto",
+      "comment": "WhatsApp Business changes synced from a linked device (#320). Each carries\n`from_full_sync`: true when the library dispatched it while replaying a full\nsync, not as a live change.",
+      "fields": [
+        {
+          "name": "note_edit",
+          "jsonName": "noteEdit",
+          "number": 10,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.NoteEdit",
+          "oneof": "notice"
+        },
+        {
+          "name": "device_agent",
+          "jsonName": "deviceAgent",
+          "number": 11,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.DeviceAgentUpdate",
+          "oneof": "notice"
+        },
+        {
+          "name": "chat_assignment",
+          "jsonName": "chatAssignment",
+          "number": 12,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.ChatAssignmentUpdate",
+          "oneof": "notice"
+        }
+      ],
+      "oneofs": [
+        "notice"
+      ]
     },
     {
       "name": "BusinessProfile",
@@ -2969,6 +3081,16 @@
           "kind": "string",
           "oneof": "event",
           "comment": "A library event this build has no field for."
+        },
+        {
+          "name": "peer_mute_changed",
+          "jsonName": "peerMuteChanged",
+          "number": 28,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CallPeerMuteChanged",
+          "oneof": "event",
+          "comment": "#320"
         }
       ],
       "oneofs": [
@@ -3241,6 +3363,30 @@
           "number": 2,
           "label": "singular",
           "kind": "uint32"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "CallPeerMuteChanged",
+      "fullName": "wamux.v1.CallPeerMuteChanged",
+      "file": "call_media.proto",
+      "comment": "A peer of a direct call, or one participant of a group call, announced its\nmicrophone state (#320). Only authenticated senders raise it.",
+      "fields": [
+        {
+          "name": "participant",
+          "jsonName": "participant",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "muted",
+          "jsonName": "muted",
+          "number": 2,
+          "label": "singular",
+          "kind": "bool"
         }
       ],
       "oneofs": []
@@ -3870,6 +4016,197 @@
         }
       ],
       "oneofs": []
+    },
+    {
+      "name": "ChatAssignmentUpdate",
+      "fullName": "wamux.v1.ChatAssignmentUpdate",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "chat",
+          "jsonName": "chat",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "agent_id",
+          "jsonName": "agentId",
+          "number": 2,
+          "label": "optional",
+          "kind": "string",
+          "comment": "unset on an unassignment"
+        },
+        {
+          "name": "from_full_sync",
+          "jsonName": "fromFullSync",
+          "number": 3,
+          "label": "singular",
+          "kind": "bool"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "ChatTheme",
+      "fullName": "wamux.v1.ChatTheme",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "color_scheme_id",
+          "jsonName": "colorSchemeId",
+          "number": 1,
+          "label": "optional",
+          "kind": "string"
+        },
+        {
+          "name": "wallpaper",
+          "jsonName": "wallpaper",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.ChatWallpaper"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "ChatThemeUpdate",
+      "fullName": "wamux.v1.ChatThemeUpdate",
+      "file": "events.proto",
+      "comment": "A participant set or cleared the shared theme of a chat (#320). The\nlibrary delivers it in addition to the message that carried the setting,\nand keeps no theme state: applying and ordering it (by\n`setting_timestamp_ms`) is the edge's job.",
+      "fields": [
+        {
+          "name": "chat",
+          "jsonName": "chat",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "sender",
+          "jsonName": "sender",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid",
+          "comment": "The peer in a DM, the participant in a group, or this account when another\nof its devices set it (see `is_from_me`)."
+        },
+        {
+          "name": "message_id",
+          "jsonName": "messageId",
+          "number": 3,
+          "label": "singular",
+          "kind": "string",
+          "comment": "the protocol message that carried the setting"
+        },
+        {
+          "name": "timestamp",
+          "jsonName": "timestamp",
+          "number": 4,
+          "label": "singular",
+          "kind": "int64",
+          "comment": "the stanza's, unix milliseconds"
+        },
+        {
+          "name": "setting_timestamp_ms",
+          "jsonName": "settingTimestampMs",
+          "number": 5,
+          "label": "optional",
+          "kind": "int64",
+          "comment": "`settingTimestampMs` as carried, the ordering key between competing\nchanges. Unset when the sender omitted it."
+        },
+        {
+          "name": "clear_theme",
+          "jsonName": "clearTheme",
+          "number": 6,
+          "label": "singular",
+          "kind": "bool"
+        },
+        {
+          "name": "theme",
+          "jsonName": "theme",
+          "number": 7,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.ChatTheme",
+          "comment": "Unset on a clear, and when the setting carried no usable color scheme or\nwallpaper."
+        },
+        {
+          "name": "is_from_me",
+          "jsonName": "isFromMe",
+          "number": 8,
+          "label": "singular",
+          "kind": "bool"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "ChatWallpaper",
+      "fullName": "wamux.v1.ChatWallpaper",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "default_wallpaper",
+          "jsonName": "defaultWallpaper",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.DefaultWallpaper",
+          "oneof": "kind"
+        },
+        {
+          "name": "solid",
+          "jsonName": "solid",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.SolidWallpaper",
+          "oneof": "kind"
+        },
+        {
+          "name": "stock",
+          "jsonName": "stock",
+          "number": 3,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.StockWallpaper",
+          "oneof": "kind"
+        },
+        {
+          "name": "custom",
+          "jsonName": "custom",
+          "number": 4,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.CustomWallpaper",
+          "oneof": "kind"
+        },
+        {
+          "name": "animated",
+          "jsonName": "animated",
+          "number": 5,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.AnimatedWallpaper",
+          "oneof": "kind"
+        },
+        {
+          "name": "unmapped",
+          "jsonName": "unmapped",
+          "number": 6,
+          "label": "singular",
+          "kind": "string",
+          "oneof": "kind",
+          "comment": "A wallpaper kind this build has no field for: the library's variant name."
+        }
+      ],
+      "oneofs": [
+        "kind"
+      ]
     },
     {
       "name": "CheckOnWhatsAppRequest",
@@ -4535,6 +4872,65 @@
       "oneofs": []
     },
     {
+      "name": "CustomWallpaper",
+      "fullName": "wamux.v1.CustomWallpaper",
+      "file": "events.proto",
+      "comment": "An uploaded image by its encrypted-media reference. `media_key` decrypts it:\nit crosses because the same key already rides in the carrying message's\n`raw_message`.",
+      "fields": [
+        {
+          "name": "direct_path",
+          "jsonName": "directPath",
+          "number": 1,
+          "label": "singular",
+          "kind": "string"
+        },
+        {
+          "name": "media_key",
+          "jsonName": "mediaKey",
+          "number": 2,
+          "label": "singular",
+          "kind": "bytes"
+        },
+        {
+          "name": "file_enc_sha256",
+          "jsonName": "fileEncSha256",
+          "number": 3,
+          "label": "singular",
+          "kind": "bytes"
+        },
+        {
+          "name": "file_sha256",
+          "jsonName": "fileSha256",
+          "number": 4,
+          "label": "singular",
+          "kind": "bytes"
+        },
+        {
+          "name": "dim_level",
+          "jsonName": "dimLevel",
+          "number": 5,
+          "label": "optional",
+          "kind": "float"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "DefaultWallpaper",
+      "fullName": "wamux.v1.DefaultWallpaper",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "doodle_enabled",
+          "jsonName": "doodleEnabled",
+          "number": 1,
+          "label": "singular",
+          "kind": "bool"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "DeleteChatChange",
       "fullName": "wamux.v1.DeleteChatChange",
       "file": "app_state.proto",
@@ -4674,6 +5070,37 @@
           "label": "singular",
           "kind": "bool",
           "comment": "true=revoke for all, false=delete for me. A status (`chat` =\n`status@broadcast`) cannot be revoked here: that is RevokeStatus, which\nneeds the recipient list this request has no field for (issue #41)."
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "DeviceAgentUpdate",
+      "fullName": "wamux.v1.DeviceAgentUpdate",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "agent_id",
+          "jsonName": "agentId",
+          "number": 1,
+          "label": "singular",
+          "kind": "string"
+        },
+        {
+          "name": "agent",
+          "jsonName": "agent",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.BusinessAgent",
+          "comment": "unset on a hard removal; a soft delete keeps it"
+        },
+        {
+          "name": "from_full_sync",
+          "jsonName": "fromFullSync",
+          "number": 3,
+          "label": "singular",
+          "kind": "bool"
         }
       ],
       "oneofs": []
@@ -5224,6 +5651,36 @@
           "typeName": "wamux.v1.ReachoutTimelockUpdate",
           "oneof": "event",
           "comment": "#215"
+        },
+        {
+          "name": "chat_theme",
+          "jsonName": "chatTheme",
+          "number": 41,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.ChatThemeUpdate",
+          "oneof": "event",
+          "comment": "#320"
+        },
+        {
+          "name": "business_notice",
+          "jsonName": "businessNotice",
+          "number": 42,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.BusinessNotice",
+          "oneof": "event",
+          "comment": "#320"
+        },
+        {
+          "name": "username_notice",
+          "jsonName": "usernameNotice",
+          "number": 43,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.UsernameNotice",
+          "oneof": "event",
+          "comment": "#320"
         },
         {
           "name": "raw",
@@ -8070,6 +8527,21 @@
           "kind": "message",
           "typeName": "wamux.v1.MediaDescriptor",
           "comment": "The clip of a sound sticker (issue #278), set only when the sticker carries\none; `media` stays the sticker image. MEDIA_TYPE_AUDIO, so DownloadMedia\nfetches it like any audio. The format is whatever the sender uploaded\n(Ogg/Opus from the official apps); the core does not inspect it."
+        },
+        {
+          "name": "sender_username",
+          "jsonName": "senderUsername",
+          "number": 26,
+          "label": "optional",
+          "kind": "string",
+          "comment": "The bare handles the envelope carried (#320), without the display-only\n`@`. `sender_username` names `sender`; `recipient_username` names the peer\nof our own one-to-one message synced from another device. Unset when the\nstanza carried none."
+        },
+        {
+          "name": "recipient_username",
+          "jsonName": "recipientUsername",
+          "number": 27,
+          "label": "optional",
+          "kind": "string"
         }
       ],
       "oneofs": []
@@ -9707,6 +10179,83 @@
       "oneofs": []
     },
     {
+      "name": "NoteEdit",
+      "fullName": "wamux.v1.NoteEdit",
+      "file": "events.proto",
+      "comment": "A contact note was created, edited or deleted (`note_edit` mutation).",
+      "fields": [
+        {
+          "name": "id",
+          "jsonName": "id",
+          "number": 1,
+          "label": "singular",
+          "kind": "string",
+          "comment": "the note's index key, not a jid"
+        },
+        {
+          "name": "timestamp",
+          "jsonName": "timestamp",
+          "number": 2,
+          "label": "singular",
+          "kind": "int64",
+          "comment": "The mutation's action time when it carried one, otherwise the local\ndispatch time (unix milliseconds). `action_timestamp` is the mutation's\nown, unset when absent."
+        },
+        {
+          "name": "action_timestamp",
+          "jsonName": "actionTimestamp",
+          "number": 3,
+          "label": "optional",
+          "kind": "int64"
+        },
+        {
+          "name": "type",
+          "jsonName": "type",
+          "number": 4,
+          "label": "singular",
+          "kind": "enum",
+          "typeName": "wamux.v1.NoteType"
+        },
+        {
+          "name": "chat",
+          "jsonName": "chat",
+          "number": 5,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid",
+          "comment": "unset when the mutation named none or not a jid"
+        },
+        {
+          "name": "created_at",
+          "jsonName": "createdAt",
+          "number": 6,
+          "label": "optional",
+          "kind": "int64"
+        },
+        {
+          "name": "deleted",
+          "jsonName": "deleted",
+          "number": 7,
+          "label": "optional",
+          "kind": "bool"
+        },
+        {
+          "name": "unstructured_content",
+          "jsonName": "unstructuredContent",
+          "number": 8,
+          "label": "optional",
+          "kind": "string"
+        },
+        {
+          "name": "from_full_sync",
+          "jsonName": "fromFullSync",
+          "number": 9,
+          "label": "singular",
+          "kind": "bool"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "NumberChange",
       "fullName": "wamux.v1.NumberChange",
       "file": "events.proto",
@@ -9850,6 +10399,94 @@
           "number": 7,
           "label": "singular",
           "kind": "int32"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "OwnUsernameInfo",
+      "fullName": "wamux.v1.OwnUsernameInfo",
+      "file": "events.proto",
+      "comment": "A unset field was removed or never sent.",
+      "fields": [
+        {
+          "name": "username",
+          "jsonName": "username",
+          "number": 1,
+          "label": "optional",
+          "kind": "string"
+        },
+        {
+          "name": "state",
+          "jsonName": "state",
+          "number": 2,
+          "label": "optional",
+          "kind": "string",
+          "comment": "ACTIVE or RESERVED"
+        },
+        {
+          "name": "key",
+          "jsonName": "key",
+          "number": 3,
+          "label": "optional",
+          "kind": "string",
+          "comment": "the key guarding lookups by handle"
+        },
+        {
+          "name": "context",
+          "jsonName": "context",
+          "number": 4,
+          "label": "optional",
+          "kind": "string",
+          "comment": "why it changed; REVOKED is the server taking it away"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "OwnUsernameUpdate",
+      "fullName": "wamux.v1.OwnUsernameUpdate",
+      "file": "events.proto",
+      "comment": "This account's own username settings changed, for example from another\ndevice. Only for this account's own LID.",
+      "fields": [
+        {
+          "name": "lid",
+          "jsonName": "lid",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "info",
+          "jsonName": "info",
+          "number": 2,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.OwnUsernameInfo",
+          "comment": "unset when the server left them out"
+        },
+        {
+          "name": "from",
+          "jsonName": "from",
+          "number": 3,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "stanza_id",
+          "jsonName": "stanzaId",
+          "number": 4,
+          "label": "optional",
+          "kind": "string"
+        },
+        {
+          "name": "offline",
+          "jsonName": "offline",
+          "number": 5,
+          "label": "optional",
+          "kind": "string"
         }
       ],
       "oneofs": []
@@ -11934,6 +12571,49 @@
       "oneofs": []
     },
     {
+      "name": "SolidWallpaper",
+      "fullName": "wamux.v1.SolidWallpaper",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "background_light_argb",
+          "jsonName": "backgroundLightArgb",
+          "number": 1,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "background_dark_argb",
+          "jsonName": "backgroundDarkArgb",
+          "number": 2,
+          "label": "singular",
+          "kind": "uint32"
+        },
+        {
+          "name": "doodle_enabled",
+          "jsonName": "doodleEnabled",
+          "number": 3,
+          "label": "singular",
+          "kind": "bool"
+        },
+        {
+          "name": "doodle_light_argb",
+          "jsonName": "doodleLightArgb",
+          "number": 4,
+          "label": "optional",
+          "kind": "uint32"
+        },
+        {
+          "name": "doodle_dark_argb",
+          "jsonName": "doodleDarkArgb",
+          "number": 5,
+          "label": "optional",
+          "kind": "uint32"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "StanzaNode",
       "fullName": "wamux.v1.StanzaNode",
       "file": "common.proto",
@@ -12438,6 +13118,30 @@
       ]
     },
     {
+      "name": "StockWallpaper",
+      "fullName": "wamux.v1.StockWallpaper",
+      "file": "events.proto",
+      "fields": [
+        {
+          "name": "stock_image_id",
+          "jsonName": "stockImageId",
+          "number": 1,
+          "label": "singular",
+          "kind": "string",
+          "comment": "an opaque catalog string, e.g. \"00002\""
+        },
+        {
+          "name": "dim_level",
+          "jsonName": "dimLevel",
+          "number": 2,
+          "label": "optional",
+          "kind": "float",
+          "comment": "0.0 to 1.0"
+        }
+      ],
+      "oneofs": []
+    },
+    {
       "name": "StreamErrorInfo",
       "fullName": "wamux.v1.StreamErrorInfo",
       "file": "events.proto",
@@ -12746,6 +13450,139 @@
           "number": 1,
           "label": "optional",
           "kind": "bool"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "UsernameDelete",
+      "fullName": "wamux.v1.UsernameDelete",
+      "file": "events.proto",
+      "comment": "Another account removed its username.",
+      "fields": [
+        {
+          "name": "lid",
+          "jsonName": "lid",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "display_name",
+          "jsonName": "displayName",
+          "number": 2,
+          "label": "optional",
+          "kind": "string",
+          "comment": "what WhatsApp shows for it now, when sent"
+        },
+        {
+          "name": "from",
+          "jsonName": "from",
+          "number": 3,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "stanza_id",
+          "jsonName": "stanzaId",
+          "number": 4,
+          "label": "optional",
+          "kind": "string"
+        },
+        {
+          "name": "offline",
+          "jsonName": "offline",
+          "number": 5,
+          "label": "optional",
+          "kind": "string"
+        }
+      ],
+      "oneofs": []
+    },
+    {
+      "name": "UsernameNotice",
+      "fullName": "wamux.v1.UsernameNotice",
+      "file": "events.proto",
+      "comment": "Username notifications (#320). The same notification also arrives as a\n`MexNotification`.",
+      "fields": [
+        {
+          "name": "set",
+          "jsonName": "set",
+          "number": 10,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.UsernameSet",
+          "oneof": "notice"
+        },
+        {
+          "name": "delete",
+          "jsonName": "delete",
+          "number": 11,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.UsernameDelete",
+          "oneof": "notice"
+        },
+        {
+          "name": "own",
+          "jsonName": "own",
+          "number": 12,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.OwnUsernameUpdate",
+          "oneof": "notice"
+        }
+      ],
+      "oneofs": [
+        "notice"
+      ]
+    },
+    {
+      "name": "UsernameSet",
+      "fullName": "wamux.v1.UsernameSet",
+      "file": "events.proto",
+      "comment": "Another account set or changed its username.",
+      "fields": [
+        {
+          "name": "lid",
+          "jsonName": "lid",
+          "number": 1,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "username",
+          "jsonName": "username",
+          "number": 2,
+          "label": "singular",
+          "kind": "string",
+          "comment": "the bare handle, without `@`"
+        },
+        {
+          "name": "from",
+          "jsonName": "from",
+          "number": 3,
+          "label": "singular",
+          "kind": "message",
+          "typeName": "wamux.v1.Jid"
+        },
+        {
+          "name": "stanza_id",
+          "jsonName": "stanzaId",
+          "number": 4,
+          "label": "optional",
+          "kind": "string"
+        },
+        {
+          "name": "offline",
+          "jsonName": "offline",
+          "number": 5,
+          "label": "optional",
+          "kind": "string",
+          "comment": "set on a backlog replay, verbatim"
         }
       ],
       "oneofs": []
@@ -14156,6 +14993,26 @@
         {
           "name": "NEWSLETTER_VERIFICATION_UNVERIFIED",
           "number": 3
+        }
+      ]
+    },
+    {
+      "name": "NoteType",
+      "fullName": "wamux.v1.NoteType",
+      "file": "events.proto",
+      "values": [
+        {
+          "name": "NOTE_TYPE_UNSPECIFIED",
+          "number": 0,
+          "comment": "the mutation named none"
+        },
+        {
+          "name": "NOTE_TYPE_UNSTRUCTURED",
+          "number": 1
+        },
+        {
+          "name": "NOTE_TYPE_STRUCTURED",
+          "number": 2
         }
       ]
     },
