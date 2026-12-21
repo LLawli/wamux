@@ -33,10 +33,12 @@ async fn get_blocklist_relays_every_entry() {
             pb::BlocklistEntry {
                 jid: jid(CONTACT_LID),
                 timestamp: Some(1_760_000_000),
+                username: None,
             },
             pb::BlocklistEntry {
                 jid: jid(CONTACT_PN),
                 timestamp: None,
+                username: None,
             },
         ]
     );

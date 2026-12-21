@@ -41,6 +41,8 @@ pub(super) fn map_message(msg: &Arc<wa::Message>, info: &Arc<MessageInfo>) -> pb
         // a consumer would have to know to ignore (#122).
         sender_alt: relay_optional_lib_jid(info.source.sender_alt.as_ref()),
         recipient_alt: relay_optional_lib_jid(info.source.recipient_alt.as_ref()),
+        sender_username: info.sender_username().map(str::to_owned),
+        recipient_username: info.recipient_username().map(str::to_owned),
         raw_message: msg.encode_to_vec(),
         ..Default::default()
     };

@@ -9,6 +9,7 @@
 mod about;
 mod blocking;
 mod blocklist;
+mod blocklist_username;
 mod harness;
 mod picture;
 mod presence;

@@ -49,6 +49,16 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   `ELSEWHERE_OUTCOME_ACCEPTED` or `ELSEWHERE_OUTCOME_REJECTED`; the offer can no
   longer be answered. On the unreleased main it arrived as a `raw` event of kind
   `CallEndedElsewhere`; no published release changes. Additive: no client breaks.
+- **Typed events for the whatsapp-rust v0.9.0 additions** (#320). `EventEnvelope`
+  gains `chat_theme` (a shared chat theme set or cleared, with its wallpaper;
+  the custom wallpaper's `media_key` crosses, as it already rides in the
+  carrying message's `raw_message`), `business_notice` (contact note edits,
+  device agents and chat assignments synced from a Business device) and
+  `username_notice` (another account's username set or removed, and this
+  account's own settings changed). `CallMediaEvent` gains `peer_mute_changed`.
+  `InboundMessage` gains `sender_username` and `recipient_username`, and
+  `BlocklistEntry` gains `username`. Absent stays unset on every one of them.
+  Additive: no client breaks.
 
 ### Changed
 
@@ -62,9 +72,13 @@ may change in a minor release. Breaking changes are marked **Breaking** under
   fixes. `SubscribeNewsletterLiveUpdates` now fails when the server's answer
   carries no `duration` of 30 to 600 seconds, where it used to invent 300; the
   real server answers 90. The library's new events (scheduled messages,
-  on-demand full history, companion code requests, chat themes, chat
-  assignments, usernames, contact notes) still arrive as `raw`; the `raw` form
-  of a scheduled reveal omits the key (#313).
+  on-demand full history, companion code requests) still arrive as `raw`; the
+  `raw` form of a scheduled reveal omits the key (#313). Chat themes, chat
+  assignments, usernames and contact notes are typed events as of #320.
+- **A peer's call microphone state is typed** (#320): `PeerMuteChanged` arrived
+  as `unmapped` on `CallMediaEvent`, and now arrives as `peer_mute_changed`
+  with the participant and `muted`. A client that matched on `unmapped` for it
+  must read the new case.
 - **An app-state snapshot is committed in one transaction** (#303), on every
   engine: the collection's old mutation MACs, the new ones and its version
   become visible together, so a crash cannot leave a new version over stale
