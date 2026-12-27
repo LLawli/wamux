@@ -49,7 +49,7 @@ COPY --from=build /wamux /wamux
 # stage is `scratch`. A stage of its own, not `build`: the release replaces only
 # `binary`, so anything else the final stage copies from must not compile, or
 # BuildKit would run the cargo build in the image job anyway.
-FROM debian:trixie-slim@sha256:f6b08b09a05725f9431502d3b5714f5c4576e82c1a84fa1debe0c24a7e0c3ec4 AS dirs
+FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 AS dirs
 RUN mkdir -p /stage/run/wamux /stage/var/lib/wamux /stage/var/cache/wamux /stage/root/tmp \
  && chmod 1777 /stage/root/tmp
 
