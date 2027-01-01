@@ -51,7 +51,7 @@ bytes = "1"
 nix = { version = "0.32", default-features = false }
 # The global allocator of the musl build (#218): musl's own malloc measured
 # slower than glibc's in steady-state message load; the numbers are in main.rs.
-mimalloc = "0.1"
+mimalloc = "3.7"
 # Not the `sqlite` umbrella: it would also compile `load-extension` (native
 # extension loading at runtime) and `deserialize`, which nothing here uses.
 # `sqlite-unlock-notify` keeps waiting on a shared-cache lock for a

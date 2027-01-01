@@ -88,7 +88,7 @@ metrics-exporter-prometheus = { version = "0.19", default-features = false }
 http-body = "1"
 uuid.workspace = true
 serde = { version = "1", features = ["derive"] }
-figment = { version = "0.10", features = ["toml", "env"] }
+figment = { version = "0.11", features = ["toml", "env"] }
 dashmap = "6"
 async-channel.workspace = true
 bytes.workspace = true
